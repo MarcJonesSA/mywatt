@@ -25,6 +25,17 @@ import kotlin.math.roundToInt
  * screen and the session library (which opens it first if FTP has never been set).
  * [onSaved] runs after valid values are stored; [onCancelled] if the rider backs out.
  */
+/** Every target is a share of FTP, so a rider who has never set one is asked first. */
+fun askForFtpFirst(activity: Activity, settings: RiderSettings, onCancelled: () -> Unit = {}, onSaved: () -> Unit) =
+    showSettingsDialog(
+        activity,
+        settings,
+        title = activity.getString(R.string.library_ftp_first_title),
+        message = activity.getString(R.string.library_ftp_first_message),
+        onCancelled = onCancelled,
+        onSaved = onSaved,
+    )
+
 fun showSettingsDialog(
     activity: Activity,
     settings: RiderSettings,

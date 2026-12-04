@@ -2,11 +2,9 @@ package com.mywatt.app.profile
 
 import android.os.Bundle
 import android.view.View
-import android.view.ViewGroup
 import android.widget.LinearLayout
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
-import com.google.android.material.button.MaterialButton
 import com.mywatt.app.R
 import com.mywatt.app.data.EntryProfile
 import com.mywatt.app.data.RiderProfile
@@ -14,6 +12,7 @@ import com.mywatt.app.data.TimeOff
 import com.mywatt.app.data.WeeklyHours
 import com.mywatt.app.databinding.ActivityOnboardingBinding
 import com.mywatt.app.ui.padForSystemBars
+import com.mywatt.app.ui.showAnswers
 
 /**
  * The first-launch questions, two screens. Q1: riding regularly now? Yes asks hours per
@@ -59,7 +58,7 @@ class OnboardingActivity : AppCompatActivity() {
     private fun showQuestionOne() {
         binding.stepLabel.text = getString(R.string.onboarding_step, 1, 2)
         binding.questionText.setText(R.string.onboarding_q1)
-        answers(binding.answers, listOf(getString(R.string.onboarding_yes), getString(R.string.onboarding_no))) { i ->
+        binding.answers.showAnswers(listOf(getString(R.string.onboarding_yes), getString(R.string.onboarding_no))) { i ->
             ridingNow = i == 0
             showFollowUp()
         }
@@ -73,7 +72,7 @@ class OnboardingActivity : AppCompatActivity() {
         binding.followUpText.setText(if (yes) R.string.onboarding_q1_hours else R.string.onboarding_q1_since)
         binding.followUpText.visibility = View.VISIBLE
         val labels = if (yes) WeeklyHours.entries.map { it.label } else TimeOff.entries.map { it.label }
-        answers(binding.followUpAnswers, labels) { i ->
+        binding.followUpAnswers.showAnswers(labels) { i ->
             if (yes) hours = WeeklyHours.entries[i] else timeOff = TimeOff.entries[i]
             showQuestionTwo()
         }
@@ -85,7 +84,7 @@ class OnboardingActivity : AppCompatActivity() {
         binding.questionText.setText(R.string.onboarding_q2)
         binding.followUpText.visibility = View.GONE
         binding.followUpAnswers.removeAllViews()
-        answers(binding.answers, listOf(getString(R.string.onboarding_yes), getString(R.string.onboarding_no))) { i ->
+        binding.answers.showAnswers(listOf(getString(R.string.onboarding_yes), getString(R.string.onboarding_no))) { i ->
             finishWith(intervalsBefore = i == 0)
         }
     }
@@ -111,25 +110,6 @@ class OnboardingActivity : AppCompatActivity() {
                 showQuestionOne()
             }
             else -> super.onBackPressed()
-        }
-    }
-
-    private fun answers(container: LinearLayout, labels: List<String>, onTap: (Int) -> Unit) {
-        container.removeAllViews()
-        val density = resources.displayMetrics.density
-        labels.forEachIndexed { i, label ->
-            container.addView(
-                MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                    text = label
-                    textSize = 18f
-                    isAllCaps = false
-                    cornerRadius = (16 * density).toInt()
-                    setOnClickListener { onTap(i) }
-                },
-                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (60 * density).toInt()).apply {
-                    topMargin = (8 * density).toInt()
-                },
-            )
         }
     }
 

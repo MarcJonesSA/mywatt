@@ -19,7 +19,6 @@ import com.mywatt.app.data.TrainingState
 import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.data.localEpochDay
 import com.mywatt.app.databinding.ActivityTodayBinding
-import com.google.android.material.button.MaterialButton
 import com.mywatt.app.engine.GapReason
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.Plan
@@ -29,7 +28,9 @@ import com.mywatt.app.history.HistoryActivity
 import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.profile.OnboardingActivity
 import com.mywatt.app.ride.Ride
+import com.mywatt.app.ui.askForFtpFirst
 import com.mywatt.app.ui.padForSystemBars
+import com.mywatt.app.ui.showAnswers
 import com.mywatt.app.ui.showSettingsDialog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -147,23 +148,9 @@ class TodayActivity : AppCompatActivity() {
     /** "Last session was 20 Nov — what've you been up to?" and one tap per answer. */
     private fun renderGap(lastTime: Long, lastDay: Long, today: Long) {
         binding.gapText.text = getString(R.string.today_gap, SimpleDateFormat("d MMM", Locale.UK).format(Date(lastTime)))
-        binding.gapAnswers.removeAllViews()
-        val density = resources.displayMetrics.density
-        GapReason.entries.forEach { reason ->
-            binding.gapAnswers.addView(
-                MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                    text = reason.label
-                    isAllCaps = false
-                    cornerRadius = (16 * density).toInt()
-                    setOnClickListener {
-                        training.answerGap(reason, lastDay, today)
-                        render()
-                    }
-                },
-                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (52 * density).toInt()).apply {
-                    topMargin = (8 * density).toInt()
-                },
-            )
+        binding.gapAnswers.showAnswers(GapReason.entries.map { it.label }) { i ->
+            training.answerGap(GapReason.entries[i], lastDay, today)
+            render()
         }
     }
 
@@ -171,17 +158,7 @@ class TodayActivity : AppCompatActivity() {
         val go = {
             startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_START_SESSION, sessionId))
         }
-        if (settings.isFtpSet) {
-            go()
-        } else {
-            // Every target is a share of FTP, so a rider who has never set one is asked first.
-            showSettingsDialog(
-                this,
-                settings,
-                title = getString(R.string.library_ftp_first_title),
-                message = getString(R.string.library_ftp_first_message),
-            ) { go() }
-        }
+        if (settings.isFtpSet) go() else askForFtpFirst(this, settings) { go() }
     }
 
     /** One cell per day: weekday letter, date, and ✓ done / ● planned / – rest. Today is outlined. */

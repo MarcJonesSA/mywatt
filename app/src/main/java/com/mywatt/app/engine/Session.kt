@@ -258,27 +258,6 @@ data class Session(
         }
     }
 
-    companion object {
-        const val THREE_BY_ONE_NAME = "Three by One"
-        const val DEFAULT_TARGET_WATTS = 250
-
-        /**
-         * Three by One at a fixed wattage: 5 min warm-up, three times [1 min at
-         * [targetWatts], gated recovery], then 3 min cool-down. The app builds its
-         * sessions from the [Library]; this fixed-watts form is kept for tests.
-         */
-        fun threeByOne(
-            targetWatts: Int = DEFAULT_TARGET_WATTS,
-            setting: RecoverySetting = RecoverySetting.DEFAULT,
-        ): Session {
-            val blocks = ArrayList<Block>()
-            blocks += WarmUp(seconds = 300)
-            repeat(3) {
-                blocks += Rep(seconds = 60, targetWatts = targetWatts)
-                blocks += Recovery(HrGate(setting))
-            }
-            blocks += CoolDown(seconds = 180)
-            return Session(THREE_BY_ONE_NAME, blocks, setting)
-        }
-    }
+    /** Empty: tests add fixed-watts sessions to it as extensions. */
+    companion object
 }

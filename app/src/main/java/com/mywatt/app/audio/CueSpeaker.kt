@@ -77,9 +77,6 @@ class CueSpeaker(context: Context) {
         }
     }
 
-    /** True when cues will be spoken rather than beeped (given the rider has not asked for beeps). */
-    val canSpeak: Boolean get() = voiceReady
-
     /** Plays [cues] in order. A count or "go" cuts off anything still queued, so it lands on time. */
     fun play(cues: List<Cue>, beepOnly: Boolean) {
         if (cues.isEmpty()) return

@@ -312,9 +312,6 @@ class Ride private constructor(context: Context) {
 
         private var instance: Ride? = null
 
-        /** True once a ride has been created and not yet released. */
-        val exists: Boolean get() = instance != null
-
         /** The ride in progress, or null if none has been created. */
         val current: Ride? get() = instance
 

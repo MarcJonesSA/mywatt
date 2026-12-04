@@ -101,7 +101,7 @@ class SessionRunnerTest {
         assertEquals(Band.GREEN, rep1.band)
         assertEquals(12, rep1.gear)
         assertEquals(120, rep1.preHr)
-        assertEquals(1.0, rep1.fractionOfTarget!!, 1e-9)
+        assertEquals(rep1.targetWatts, rep1.averageWatts)
         assertNull(rep1.hrr60)
         assertNull(rep1.recoverySeconds)
         assertFalse(rep1.gateTimedOut)

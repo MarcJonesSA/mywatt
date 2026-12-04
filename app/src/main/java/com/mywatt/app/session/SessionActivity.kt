@@ -15,6 +15,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mywatt.app.R
+import com.mywatt.app.engine.clock
+import com.mywatt.app.engine.formatDrop
 import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.databinding.ActivitySessionBinding
@@ -30,7 +32,6 @@ import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.shareLatestLogs
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 /**
  * The training-session screen: big numbers, no dial. It displays the [SessionController]
@@ -263,13 +264,6 @@ class SessionActivity : AppCompatActivity() {
     @ColorInt
     private fun bandColor(band: Band): Int = ResultsTable.bandColor(this, band)
 
-    /** A drop of 15 bpm reads "-15"; a rise over the minute reads "+4". */
-    private fun formatDrop(drop: Int): String = if (drop >= 0) "-$drop" else "+${-drop}"
-
-    private fun clock(seconds: Int): String {
-        val s = seconds.coerceAtLeast(0)
-        return String.format(Locale.UK, "%d:%02d", s / 60, s % 60)
-    }
 
     companion object {
         /** How strongly the band colour shows through the background during a rep. */

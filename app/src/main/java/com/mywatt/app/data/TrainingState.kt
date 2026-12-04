@@ -36,8 +36,6 @@ class TrainingState(context: Context) {
     val gapAnsweredForDay: Long?
         get() = if (prefs.contains(KEY_GAP_FOR)) prefs.getLong(KEY_GAP_FOR, 0) else null
 
-    val gapReason: GapReason? get() = GapReason.entries.firstOrNull { it.name == prefs.getString(KEY_GAP_REASON, null) }
-
     /** Hard sessions from [easeFromDay] up to (not including) [easeUntilDay] ride as Z2. */
     val easeFromDay: Long get() = prefs.getLong(KEY_EASE_FROM, 0)
     val easeUntilDay: Long get() = prefs.getLong(KEY_EASE_UNTIL, 0)

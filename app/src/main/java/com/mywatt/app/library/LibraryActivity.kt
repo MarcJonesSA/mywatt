@@ -17,6 +17,7 @@ import com.mywatt.app.engine.Rep
 import com.mywatt.app.engine.RepKind
 import com.mywatt.app.MainActivity
 import com.mywatt.app.ui.padForSystemBars
+import com.mywatt.app.ui.askForFtpFirst
 import com.mywatt.app.ui.showSettingsDialog
 
 /**
@@ -42,7 +43,7 @@ class LibraryActivity : AppCompatActivity() {
         renderFtp()
         buildList()
 
-        if (!settings.isFtpSet && savedInstanceState == null) askForFtpFirst()
+        if (!settings.isFtpSet && savedInstanceState == null) askFtp()
     }
 
     override fun onResume() {
@@ -55,16 +56,7 @@ class LibraryActivity : AppCompatActivity() {
         binding.ftpButton.text = getString(R.string.ftp_button, settings.ftpWatts)
     }
 
-    /** Every target is a share of FTP, so a rider who has never set one is asked first. */
-    private fun askForFtpFirst() {
-        showSettingsDialog(
-            this,
-            settings,
-            title = getString(R.string.library_ftp_first_title),
-            message = getString(R.string.library_ftp_first_message),
-            onCancelled = { if (!settings.isFtpSet) finish() },
-        ) { renderFtp() }
-    }
+    private fun askFtp() = askForFtpFirst(this, settings, onCancelled = { if (!settings.isFtpSet) finish() }) { renderFtp() }
 
     private fun buildList() {
         val list = binding.sessionList
@@ -88,7 +80,7 @@ class LibraryActivity : AppCompatActivity() {
 
     private fun confirm(session: LibrarySession) {
         if (!settings.isFtpSet) {
-            askForFtpFirst()
+            askFtp()
             return
         }
         val ftp = settings.ftpWatts

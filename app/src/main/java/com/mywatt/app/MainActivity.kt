@@ -27,8 +27,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mywatt.app.bluetooth.BluetoothManager
 import com.mywatt.app.bluetooth.ConnectionState
 import com.mywatt.app.bluetooth.DeviceKind
-import com.mywatt.app.bluetooth.GearReading
-import com.mywatt.app.bluetooth.HeartRateMeasurement
 import com.mywatt.app.bluetooth.HeartRateState
 import com.mywatt.app.bluetooth.ScannedDevice
 import com.mywatt.app.data.PowerSmoother
@@ -45,6 +43,8 @@ import com.mywatt.app.ui.showSettingsDialog
 import com.mywatt.app.history.HistoryActivity
 import com.mywatt.app.data.TrainingState
 import com.mywatt.app.engine.Library
+import com.mywatt.app.engine.clock
+import com.mywatt.app.engine.formatDrop
 import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.ui.shareLatestLogs
 import kotlinx.coroutines.delay
@@ -205,10 +205,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-
-    private fun currentGear(): GearReading? = ride.currentGear()
-
-    private fun currentHeartRate(nowMs: Long): HeartRateMeasurement? = ride.currentHeartRate(nowMs)
 
     private fun renderConnectionState(state: ConnectionState) {
         val connected = state is ConnectionState.Connected
@@ -404,7 +400,7 @@ class MainActivity : AppCompatActivity() {
         // Gear comes from the Wattbike custom characteristic (see WattbikeGearParser), not
         // from FTMS. It only updates on a shift, so it is not blanked by the stale rule. The
         // assumed start-of-session gear is drawn in the secondary colour until confirmed.
-        val gear = currentGear()
+        val gear = ride.currentGear()
         binding.gearValue.text = gear
             ?.let { getString(R.string.gear_value, it.gear) }
             ?: getString(R.string.gear_unknown)
@@ -417,7 +413,7 @@ class MainActivity : AppCompatActivity() {
 
         // Heart rate: "HR --" without a strap or a fresh reading, dimmed when the strap has
         // lost skin contact.
-        val hr = currentHeartRate(now)
+        val hr = ride.currentHeartRate(now)
         binding.hrValue.text = hr
             ?.let { getString(R.string.hr_value, it.bpm) }
             ?: getString(R.string.hr_unknown)
@@ -481,14 +477,10 @@ class MainActivity : AppCompatActivity() {
                 )
             latest == null -> getString(R.string.recovery_unknown)
             latest.hrr120 != null ->
-                getString(R.string.recovery_both, formatRecovery(latest.hrr60), formatRecovery(latest.hrr120))
-            else -> getString(R.string.recovery_value, formatRecovery(latest.hrr60))
+                getString(R.string.recovery_both, formatDrop(latest.hrr60), formatDrop(latest.hrr120))
+            else -> getString(R.string.recovery_value, formatDrop(latest.hrr60))
         }
     }
-
-    /** A drop of 13 bpm reads "-13"; the rare rise reads "+5". */
-    private fun formatRecovery(drop: Int): String =
-        if (drop >= 0) "-$drop" else "+${-drop}"
 
     private fun formatElapsed(reportedSeconds: Int?): String {
         val seconds = reportedSeconds
@@ -496,7 +488,7 @@ class MainActivity : AppCompatActivity() {
                 ((SystemClock.elapsedRealtime() - it) / 1000L).toInt()
             }
             ?: return getString(R.string.no_reading)
-        return String.format(Locale.UK, "%d:%02d", seconds / 60, seconds % 60)
+        return clock(seconds)
     }
 
     // ------------------------------------------------------- training session

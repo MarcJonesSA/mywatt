@@ -5,6 +5,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlin.math.roundToInt
 
+/** [seconds] as m:ss, e.g. "4:05"; negative reads "0:00". */
+fun clock(seconds: Int): String {
+    val s = seconds.coerceAtLeast(0)
+    return String.format(java.util.Locale.UK, "%d:%02d", s / 60, s % 60)
+}
+
+/** An HR drop of 13 bpm reads "-13"; the rare rise reads "+5". */
+fun formatDrop(drop: Int): String = if (drop >= 0) "-$drop" else "+${-drop}"
+
 /**
  * The score for one rep (or one ramp step ridden in full). Published the second the rep
  * ends and then refined while a gated recovery after it runs: [peakHr] can still rise for
@@ -44,9 +53,6 @@ data class RepResult(
     /** True if the recovery hit [HrGate.maxSeconds] without HR reaching the gate. */
     val gateTimedOut: Boolean,
 ) {
-    /** Average as a fraction of target, e.g. 0.97; null without power data. */
-    val fractionOfTarget: Double? get() = averageWatts?.let { it.toDouble() / targetWatts }
-
     /** How close the average came to target; null without power data. */
     val band: Band? get() = averageWatts?.let { Band.of(it, targetWatts) }
 
@@ -677,10 +683,6 @@ class SessionRunner(val session: Session) {
         return "Session complete · " + reps.joinToString(" / ") { it.averageWatts?.toString() ?: "--" } + " W"
     }
 
-    private fun clock(seconds: Int): String {
-        val s = seconds.coerceAtLeast(0)
-        return "%d:%02d".format(s / 60, s % 60)
-    }
 
     companion object {
         /** How long "Gear up" shows at the start of a rep when the nag is due. */
