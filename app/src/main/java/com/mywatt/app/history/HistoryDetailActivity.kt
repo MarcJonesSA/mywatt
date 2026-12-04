@@ -3,6 +3,7 @@ package com.mywatt.app.history
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
+import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.mywatt.app.R
 import com.mywatt.app.data.history.HistoryDatabase
@@ -12,7 +13,10 @@ import com.mywatt.app.ui.ResultsTable
 import com.mywatt.app.ui.padForSystemBars
 import kotlinx.coroutines.launch
 
-/** One past session: when, at what FTP and recovery setting, its verdict and its results table. */
+/**
+ * One past session: when, at what FTP and recovery setting, its verdict and its results
+ * table; under it, the all-time best power for each duration.
+ */
 class HistoryDetailActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityHistoryDetailBinding
@@ -26,8 +30,17 @@ class HistoryDetailActivity : AppCompatActivity() {
 
         val id = intent.getLongExtra(EXTRA_ID, -1L)
         lifecycleScope.launch {
-            val entry = HistoryDatabase.get(this@HistoryDetailActivity).dao().sessionWithReps(id)
-            if (entry == null) finish() else render(entry)
+            val dao = HistoryDatabase.get(this@HistoryDetailActivity).dao()
+            val entry = dao.sessionWithReps(id)
+            if (entry == null) {
+                finish()
+                return@launch
+            }
+            render(entry)
+            val bests = dao.allTimeBests().associate { it.seconds to it.watts }
+            binding.curveLabel.isVisible = bests.isNotEmpty()
+            binding.powerCurve.isVisible = bests.isNotEmpty()
+            binding.powerCurve.setBests(bests)
         }
     }
 

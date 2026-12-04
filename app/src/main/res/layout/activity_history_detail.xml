@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One past session: what it was, its verdict and the per-rep results table. -->
+<!-- One past session: what it was, its verdict, the per-rep results table, and the all-time
+     power curve. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -59,5 +60,26 @@
                 android:layout_height="wrap_content"
                 android:shrinkColumns="*" />
         </HorizontalScrollView>
+
+        <!-- Best watts by duration across every saved session. -->
+        <TextView
+            android:id="@+id/curveLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:letterSpacing="0.12"
+            android:text="@string/history_power_curve"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <com.mywatt.app.ui.PowerCurveView
+            android:id="@+id/powerCurve"
+            android:layout_width="match_parent"
+            android:layout_height="200dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_card"
+            android:padding="12dp"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

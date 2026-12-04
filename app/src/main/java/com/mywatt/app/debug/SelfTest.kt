@@ -45,13 +45,18 @@ object SelfTest {
                         sessions.forEach { record ->
                             val back = db.dao().sessionWithReps(record.id)!!
                             val original = results.first { it.sessionId == record.sessionId }
-                            if (back.repResults != original.reps || record.verdict != original.verdict) {
+                            val curve = db.dao().powerBests(record.id).associate { it.seconds to it.watts }
+                            if (back.repResults != original.reps || record.verdict != original.verdict ||
+                                curve != original.powerCurve
+                            ) {
                                 mismatches++
                                 Log.w(TAG, "Mismatch for ${record.sessionId}")
                             }
                         }
                         val reps = sessions.sumOf { db.dao().reps(it.id).size }
+                        val curve = db.dao().allTimeBests().joinToString(" ") { "${it.seconds}s=${it.watts}" }
                         "history: ${sessions.size} sessions, $reps reps saved, $mismatches mismatches; " +
+                            "all-time bests $curve; " +
                             tagCheck(activity.cacheDir) + "; " + migrationCheck(activity)
                     } finally {
                         db.close()
@@ -89,7 +94,7 @@ object SelfTest {
     /**
      * Writes a version-1 database exactly as Room 1 left it (schema, identity hash, one
      * session with two reps), opens it with the current Room, and checks the migration kept
-     * every row and now accepts a rep with no power.
+     * every row, now accepts a rep with no power, and stores a power curve.
      */
     private suspend fun migrationCheck(context: android.content.Context): String {
         val name = "mywatt-migrate-selftest.db"
@@ -118,7 +123,9 @@ object SelfTest {
             val noPower = SessionResult("x", listOf(back.repResults[0].copy(averageWatts = null)), true)
             val id = db.dao().insert(noPower, 3000, 4000)
             val nullOk = db.dao().sessionWithReps(id)!!.repResults.single().averageWatts == null
-            "migration v1->v2 ${if (keptOk && nullOk) "ok" else "FAILED (kept=$keptOk null=$nullOk)"}"
+            val curveOk = db.dao().powerBests(db.dao().insert(noPower.copy(powerCurve = mapOf(5 to 400)), 5000, 6000))
+                .map { it.seconds to it.watts } == listOf(5 to 400)
+            "migration v1->v3 ${if (keptOk && nullOk && curveOk) "ok" else "FAILED (kept=$keptOk null=$nullOk curve=$curveOk)"}"
         } finally {
             db.close()
             context.deleteDatabase(name)

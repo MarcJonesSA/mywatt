@@ -30,6 +30,9 @@ class SessionController(val session: Session) {
 
     private var nextSecond = 0L
 
+    /** Raw watts for every second ridden (paused seconds left out), for the power curve. */
+    private val rawSeries = ArrayList<Int?>()
+
     val ended: Boolean get() = _result.value != null
 
     /** Feeds one second of ride data, unless paused or ended. See [SessionRunner.onSecond]. */
@@ -42,8 +45,9 @@ class SessionController(val session: Session) {
     ) {
         if (ended || _paused.value) return
         runner.onSecond(nextSecond++, smoothedWatts, hrBpm, gear, rawWatts, cadenceRpm)
+        rawSeries += rawWatts
         if (runner.state.value.finished) {
-            _result.value = SessionResult.of(runner.state.value, completed = true)
+            _result.value = SessionResult.of(runner.state.value, completed = true, PowerCurve.of(rawSeries))
         }
     }
 
@@ -57,6 +61,6 @@ class SessionController(val session: Session) {
     fun end() {
         if (ended) return
         _paused.value = false
-        _result.value = SessionResult.of(runner.state.value, completed = runner.state.value.finished)
+        _result.value = SessionResult.of(runner.state.value, runner.state.value.finished, PowerCurve.of(rawSeries))
     }
 }

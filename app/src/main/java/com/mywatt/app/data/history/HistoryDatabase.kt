@@ -20,13 +20,24 @@ abstract class HistoryDao {
     @Insert
     abstract suspend fun insertReps(reps: List<RepRecord>)
 
-    /** Saves a session and its reps together; returns the session's row id. */
+    @Insert
+    abstract suspend fun insertPowerBests(bests: List<PowerBestRecord>)
+
+    /** Saves a session, its reps and its power curve together; returns the session's row id. */
     @Transaction
     open suspend fun insert(result: SessionResult, startedAtMs: Long, endedAtMs: Long): Long {
         val id = insertSession(result.toRecord(startedAtMs, endedAtMs))
         insertReps(result.reps.map { it.toRecord(id) })
+        insertPowerBests(result.powerCurve.map { (seconds, watts) -> PowerBestRecord(sessionRecordId = id, seconds = seconds, watts = watts) })
         return id
     }
+
+    @Query("SELECT * FROM power_bests WHERE sessionRecordId = :sessionRecordId ORDER BY seconds")
+    abstract suspend fun powerBests(sessionRecordId: Long): List<PowerBestRecord>
+
+    /** The all-time best watts for each duration any session has reached. */
+    @Query("SELECT seconds, MAX(watts) AS watts FROM power_bests GROUP BY seconds ORDER BY seconds")
+    abstract suspend fun allTimeBests(): List<DurationBest>
 
     /** Every session, newest first. */
     @Query("SELECT * FROM session_results ORDER BY startedAtMs DESC, id DESC")
@@ -59,7 +70,7 @@ abstract class HistoryDao {
 }
 
 /** The training history: one row per session, one per rep. */
-@Database(entities = [SessionRecord::class, RepRecord::class], version = 2, exportSchema = false)
+@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 3, exportSchema = false)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
 
@@ -75,8 +86,23 @@ abstract class HistoryDatabase : RoomDatabase() {
         /** Opens the database in [fileName]; [get] for the app's own history. */
         fun open(context: Context, fileName: String): HistoryDatabase =
             Room.databaseBuilder(context.applicationContext, HistoryDatabase::class.java, fileName)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
+
+        /** Version 3 adds each session's power curve, in its own table; nothing existing changes. */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `power_bests` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                        "`sessionRecordId` INTEGER NOT NULL, `seconds` INTEGER NOT NULL, `watts` INTEGER NOT NULL, " +
+                        "FOREIGN KEY(`sessionRecordId`) REFERENCES `session_results`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_power_bests_sessionRecordId` ON `power_bests` (`sessionRecordId`)"
+                )
+            }
+        }
 
         /**
          * Version 2 lets a rep's averageWatts be null (a rep with no power data). SQLite

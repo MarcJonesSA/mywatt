@@ -62,6 +62,29 @@ data class RepRecord(
     val gateTimedOut: Boolean,
 )
 
+/** One point of a session's power curve: its best average [watts] over [seconds] (since version 3). */
+@Entity(
+    tableName = "power_bests",
+    foreignKeys = [
+        ForeignKey(
+            entity = SessionRecord::class,
+            parentColumns = ["id"],
+            childColumns = ["sessionRecordId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("sessionRecordId")],
+)
+data class PowerBestRecord(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionRecordId: Long,
+    val seconds: Int,
+    val watts: Int,
+)
+
+/** The best watts over [seconds] across every saved session. */
+data class DurationBest(val seconds: Int, val watts: Int)
+
 /** A session with its reps, as read back for the history screen. */
 data class SessionWithReps(val session: SessionRecord, val reps: List<RepRecord>) {
     val recoverySetting: RecoverySetting get() = RecoverySetting.fromName(session.recoverySetting)

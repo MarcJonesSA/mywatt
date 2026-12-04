@@ -172,6 +172,8 @@
     <string name="history_completed">Completed</string>
     <string name="history_ended_early">Ended early</string>
 
+    <string name="history_power_curve">ALL-TIME BEST POWER</string>
+
     <!-- Today (home) -->
     <string name="today_block">%1$s · week %2$d of %3$d</string>
     <string name="today_meta">%1$s · %2$d min</string>
