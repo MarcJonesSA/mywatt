@@ -33,6 +33,10 @@
     <string name="action_searching">Searching…</string>
     <string name="action_disconnect">Disconnect</string>
     <string name="action_share_log">Share ride log</string>
+    <string name="action_share">Share</string>
+    <string name="share_image">Image for social</string>
+    <string name="share_csv">Ride data (CSV)</string>
+    <string name="share_log">Bluetooth log (txt)</string>
     <string name="share_log_none">No ride log recorded yet</string>
 
     <string name="status_idle">Not connected</string>

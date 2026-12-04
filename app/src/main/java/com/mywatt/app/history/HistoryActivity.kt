@@ -45,7 +45,7 @@ class HistoryActivity : AppCompatActivity() {
         sessions.forEach { record ->
             val row = layoutInflater.inflate(R.layout.item_list_row, list, false)
             row.findViewById<TextView>(R.id.rowTitle).text =
-                getString(R.string.history_row_title, record.sessionName, formatDate(record.startedAtMs))
+                getString(R.string.history_row_title, formatDate(record.startedAtMs), record.sessionName)
             row.findViewById<TextView>(R.id.rowSubtitle).text = record.verdict
             row.setOnClickListener {
                 startActivity(

@@ -8,6 +8,7 @@ import androidx.core.content.FileProvider
 import com.mywatt.app.R
 import com.mywatt.app.data.DiscoveryLog
 import com.mywatt.app.data.RideLog
+import java.io.File
 
 /**
  * Hands the most recent ride CSV and GATT discovery file to the Android share sheet in
@@ -15,7 +16,11 @@ import com.mywatt.app.data.RideLog
  * screen's share button and the session results page.
  */
 fun shareLatestLogs(activity: Activity) {
-    val files = listOfNotNull(RideLog.latestFile(activity), DiscoveryLog.latestFile(activity))
+    shareFiles(activity, listOfNotNull(RideLog.latestFile(activity), DiscoveryLog.latestFile(activity)), "text/*")
+}
+
+/** Hands [files] (of [mimeType]) to the share sheet, or says there is nothing to share. */
+fun shareFiles(activity: Activity, files: List<File>, mimeType: String) {
     if (files.isEmpty()) {
         Toast.makeText(activity, R.string.share_log_none, Toast.LENGTH_SHORT).show()
         return
@@ -23,9 +28,9 @@ fun shareLatestLogs(activity: Activity) {
     val authority = "${activity.packageName}.fileprovider"
     val uris = ArrayList<Uri>(files.map { FileProvider.getUriForFile(activity, authority, it) })
     val send = Intent(Intent.ACTION_SEND_MULTIPLE)
-        .setType("text/*")
+        .setType(mimeType)
         .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
         .putExtra(Intent.EXTRA_SUBJECT, files.first().name)
         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    activity.startActivity(Intent.createChooser(send, activity.getString(R.string.action_share_log)))
+    activity.startActivity(Intent.createChooser(send, activity.getString(R.string.action_share)))
 }

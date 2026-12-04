@@ -9,7 +9,14 @@ import com.mywatt.app.R
 import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.databinding.ActivityHistoryDetailBinding
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.mywatt.app.data.SessionFiles
 import com.mywatt.app.ui.ResultsTable
+import com.mywatt.app.ui.ShareImage
+import com.mywatt.app.ui.shareFiles
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import com.mywatt.app.ui.padForSystemBars
 import kotlinx.coroutines.launch
 
@@ -56,6 +63,36 @@ class HistoryDetailActivity : AppCompatActivity() {
         }.joinToString(" · ")
         binding.detailVerdict.text = session.verdict
         ResultsTable.render(binding.resultsTable, entry.repResults)
+        binding.shareButton.setOnClickListener { share(entry) }
+    }
+
+    /** Image for social, this session's ride CSV, or its Bluetooth log, through the share sheet. */
+    private fun share(entry: SessionWithReps) {
+        val session = entry.session
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.action_share)
+            .setItems(arrayOf(getString(R.string.share_image), getString(R.string.share_csv), getString(R.string.share_log))) { _, which ->
+                lifecycleScope.launch {
+                    val (files, type) = withContext(Dispatchers.IO) {
+                        val dir = File(filesDir, "ride_logs")
+                        val names = dir.list()?.toList().orEmpty()
+                        when (which) {
+                            0 -> listOf(
+                                ShareImage.write(
+                                    this@HistoryDetailActivity, session.sessionName,
+                                    HistoryActivity.formatDate(session.startedAtMs), session.verdict, entry.repResults,
+                                ),
+                            ) to "image/png"
+                            1 -> SessionFiles.csvs(names, session.sessionId, session.startedAtMs, session.endedAtMs)
+                                .map { File(dir, it) } to "text/csv"
+                            else -> SessionFiles.logs(names, session.startedAtMs, session.endedAtMs)
+                                .map { File(dir, it) } to "text/plain"
+                        }
+                    }
+                    shareFiles(this@HistoryDetailActivity, files, type)
+                }
+            }
+            .show()
     }
 
     companion object {

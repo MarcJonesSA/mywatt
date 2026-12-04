@@ -37,6 +37,14 @@
             android:textSize="14sp"
             tools:text="Wed 19 Nov 2026, 18:04 · FTP 200 W · Recovery: Building" />
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/shareButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/action_share"
+            style="@style/Widget.Material3.Button.TonalButton" />
+
         <TextView
             android:id="@+id/detailVerdict"
             android:layout_width="match_parent"

@@ -4,4 +4,8 @@
     <files-path
         name="ride_logs"
         path="ride_logs/" />
+    <!-- The session picture made for sharing from the history. -->
+    <cache-path
+        name="share"
+        path="share/" />
 </paths>
