@@ -1,5 +1,6 @@
 package com.mywatt.app.session
 
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -9,7 +10,13 @@ import androidx.annotation.ColorInt
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.isVisible
+import com.mywatt.app.engine.Easy
+import com.mywatt.app.engine.SessionProfile
+import com.mywatt.app.ui.SessionProfileView
+import kotlin.math.roundToInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -142,46 +149,52 @@ class SessionActivity : AppCompatActivity() {
 
         binding.wattsValue.text = live?.smoothedWatts?.toString() ?: getString(R.string.no_reading)
         if (dialMode) binding.revCounter.setPower(live?.smoothedWatts)
+        val cadenceTarget = state.cadenceTarget
         binding.targetValue.text = when {
+            // A cadence rep is scored on cadence; its watts are only a ceiling.
+            cadenceTarget != null && state.targetWatts != null -> getString(R.string.session_ceiling, state.targetWatts)
             state.targetWatts != null -> getString(R.string.session_target, state.targetWatts)
             state.easyTargetWatts != null -> getString(R.string.session_easy_target, state.easyTargetWatts)
             else -> getString(R.string.session_easy)
-        }
-        val cadenceTarget = state.cadenceTarget
-        if (cadenceTarget != null) {
-            binding.cadenceLine.text = getString(
-                R.string.session_cadence,
-                live?.cadenceRpm?.toString() ?: getString(R.string.no_reading),
-                cadenceTarget,
-            )
-            binding.cadenceLine.visibility = View.VISIBLE
-        } else {
-            binding.cadenceLine.visibility = View.GONE
         }
         binding.targetValue.setTextColor(
             ContextCompat.getColor(this, if (inRep) R.color.text_primary else R.color.text_secondary)
         )
 
         val background = ContextCompat.getColor(this, R.color.background)
-        val band = state.band?.takeIf { live?.smoothedWatts != null }
+        val band = state.band?.takeIf { cadenceTarget != null || live?.smoothedWatts != null }
         // Portrait tints the whole page; landscape only the watts column.
         (binding.bandPanel ?: binding.livePanel).setBackgroundColor(
             if (band != null) ColorUtils.blendARGB(background, bandColor(band), BAND_TINT) else background
         )
         binding.gearNag.visibility = if (state.gearNag) View.VISIBLE else View.INVISIBLE
 
+        renderDialBand(state)
+
+        val readouts = binding.readouts
+        val none = getString(R.string.no_reading)
         val hr = live?.hrBpm
-        binding.hrValue.text = hr?.let { getString(R.string.hr_value, it) } ?: getString(R.string.hr_unknown)
-        binding.hrValue.setTextColor(
+        readouts.hrValue.text = hr?.toString() ?: none
+        readouts.hrValue.setTextColor(
             ContextCompat.getColor(
                 this,
                 if (hr != null && live?.hrContactLost == false) R.color.text_primary else R.color.text_secondary,
             )
         )
         val gear = live?.gear
-        binding.gearValue.text = gear?.let { getString(R.string.gear_value, it.gear) } ?: getString(R.string.gear_unknown)
-        binding.gearValue.setTextColor(
+        readouts.gearValue.text = gear?.gear?.toString() ?: none
+        readouts.gearValue.setTextColor(
             ContextCompat.getColor(this, if (gear?.confirmed == true) R.color.text_primary else R.color.text_secondary)
+        )
+        readouts.cadenceValue.text = getString(R.string.session_rpm, live?.cadenceRpm?.toString() ?: none)
+        readouts.cadenceTarget.isVisible = cadenceTarget != null
+        cadenceTarget?.let { readouts.cadenceTarget.text = getString(R.string.session_cadence_target, it) }
+        val cadenceBand = state.band?.takeIf { cadenceTarget != null }
+        ViewCompat.setBackgroundTintList(
+            readouts.cadenceCard,
+            cadenceBand?.let {
+                ColorStateList.valueOf(ColorUtils.blendARGB(ContextCompat.getColor(this, R.color.surface), bandColor(it), CARD_TINT))
+            },
         )
 
         if (inRecovery) {
@@ -202,8 +215,12 @@ class SessionActivity : AppCompatActivity() {
             binding.minuteDrops.visibility = View.INVISIBLE
         }
 
-        if (inRecovery) {
-            binding.timeLabel.setText(R.string.session_time_elapsed)
+        val releaseIn = state.releaseIn
+        if (inRecovery && releaseIn != null) {
+            binding.timeLabel.setText(R.string.session_time_to_target)
+            binding.timeValue.text = clock(releaseIn)
+        } else if (inRecovery) {
+            binding.timeLabel.setText(R.string.session_time_recovering)
             binding.timeValue.text = clock(state.secondsInBlock)
         } else {
             binding.timeLabel.setText(R.string.session_time_left)
@@ -211,6 +228,33 @@ class SessionActivity : AppCompatActivity() {
         }
 
         binding.pauseButton.setText(if (paused) R.string.action_resume else R.string.action_pause)
+    }
+
+    /**
+     * On the dial, the band to ride in: the rep's target Â±4% in the colour of its bar on the
+     * profile strip, or the recovery's target Â±10% in amber. A cadence rep's watts are only
+     * a ceiling, so it gets no band, and nor do warm-up and cool-down.
+     */
+    private fun renderDialBand(state: SessionState) {
+        if (!dialMode) return
+        val session = controller.session
+        val ftp = SessionProfile.ftpFor(session)
+        val block = state.block
+        val (watts, margin, recovery) = when {
+            state.targetWatts != null && state.cadenceTarget == null -> Triple(state.targetWatts, REP_MARGIN, false)
+            block is Easy -> Triple(block.targetWatts, RECOVERY_MARGIN, true)
+            block is Recovery -> Triple((SessionProfile.GATED_PERCENT * ftp / 100).roundToInt(), RECOVERY_MARGIN, true)
+            else -> Triple(null, 0.0, false)
+        }
+        if (watts == null) {
+            binding.revCounter.clearTargetBand()
+            return
+        }
+        binding.revCounter.setTargetBand(
+            (watts * (1 - margin)).roundToInt(),
+            (watts * (1 + margin)).roundToInt(),
+            SessionProfileView.colourFor(this, watts.toDouble(), ftp, recovery),
+        )
     }
 
     // ---------------------------------------------------------- results page
@@ -268,5 +312,12 @@ class SessionActivity : AppCompatActivity() {
     companion object {
         /** How strongly the band colour shows through the background during a rep. */
         private const val BAND_TINT = 0.28f
+
+        /** How strongly the cadence card takes the band colour. */
+        private const val CARD_TINT = 0.45f
+
+        /** The dial's target band either side of target: a rep's, then a recovery's. */
+        private const val REP_MARGIN = 0.04
+        private const val RECOVERY_MARGIN = 0.10
     }
 }

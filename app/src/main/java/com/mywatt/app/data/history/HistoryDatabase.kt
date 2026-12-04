@@ -70,7 +70,7 @@ abstract class HistoryDao {
 }
 
 /** The training history: one row per session, one per rep. */
-@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 3, exportSchema = false)
+@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 4, exportSchema = false)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
 
@@ -86,8 +86,16 @@ abstract class HistoryDatabase : RoomDatabase() {
         /** Opens the database in [fileName]; [get] for the app's own history. */
         fun open(context: Context, fileName: String): HistoryDatabase =
             Room.databaseBuilder(context.applicationContext, HistoryDatabase::class.java, fileName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
+
+        /** Version 4 adds a rep's cadence target and average cadence, both nullable. */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `rep_results` ADD COLUMN `cadenceTarget` INTEGER")
+                db.execSQL("ALTER TABLE `rep_results` ADD COLUMN `averageCadence` INTEGER")
+            }
+        }
 
         /** Version 3 adds each session's power curve, in its own table; nothing existing changes. */
         val MIGRATION_2_3 = object : Migration(2, 3) {

@@ -34,17 +34,22 @@
                 android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:background="@color/background"
-                android:gravity="center"
+                android:gravity="center_horizontal"
                 android:orientation="vertical">
 
                 <!-- The session's profile: one bar per block, current block bright, marker at the rider. -->
                 <com.mywatt.app.ui.SessionProfileView
                     android:id="@+id/profileStrip"
                     android:layout_width="match_parent"
-                    android:layout_height="40dp"
+                    android:layout_height="80dp"
                     android:layout_marginStart="16dp"
                     android:layout_marginEnd="16dp"
                     android:layout_marginBottom="4dp" />
+
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
 
                 <!-- Dial mode: the rev counter takes the place of the big number. -->
                 <com.mywatt.app.ui.RevCounterView
@@ -87,18 +92,6 @@
                     tools:text="Target 250 W" />
 
                 <TextView
-                    android:id="@+id/cadenceLine"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center_horizontal"
-                    android:textColor="@color/text_primary"
-                    android:textSize="20sp"
-                    android:visibility="gone"
-                    tools:text="Cadence 62 → 60 rpm"
-                    tools:visibility="visible" />
-
-                <TextView
                     android:id="@+id/gearNag"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -111,6 +104,11 @@
                     android:textSize="20sp"
                     android:visibility="invisible"
                     tools:visibility="visible" />
+
+                <Space
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1" />
             </LinearLayout>
 
             <!-- Right: what block this is, HR and gear, recovery, and the clock. -->
@@ -153,38 +151,12 @@
                     android:textSize="13sp"
                     tools:text="Rep 2/3 · 250 W · avg 243 W · 0:41 left" />
 
-                <LinearLayout
+                <include
+                    android:id="@+id/readouts"
+                    layout="@layout/session_readouts"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/hrValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif"
-                        android:letterSpacing="0.04"
-                        android:text="@string/hr_unknown"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
-                        tools:text="HR 158" />
-
-                    <TextView
-                        android:id="@+id/gearValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="24dp"
-                        android:fontFamily="sans-serif"
-                        android:letterSpacing="0.04"
-                        android:text="@string/gear_unknown"
-                        android:textColor="@color/text_primary"
-                        android:textSize="26sp"
-                        android:textStyle="bold"
-                        tools:text="Gear 12" />
-                </LinearLayout>
+                    android:layout_marginTop="8dp" />
 
                 <TextView
                     android:id="@+id/recoveryLine"

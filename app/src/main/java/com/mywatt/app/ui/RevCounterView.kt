@@ -100,6 +100,9 @@ class RevCounterView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.text_secondary)
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
+
+    /** The band to ride in, low to high watts, and its colour; null shows the zones lit as usual. */
+    private var targetBand: Triple<Int, Int, Int>? = null
     private val arcRect = RectF()
     private val needlePath = Path()
 
@@ -120,6 +123,23 @@ class RevCounterView @JvmOverloads constructor(
     fun setPower(watts: Int?) {
         currentWatts = watts
         animateNeedleTo((watts ?: 0).toFloat().coerceIn(0f, maxWatts.toFloat()))
+    }
+
+    /**
+     * Draws [lowWatts]..[highWatts] on the arc in [colour] and dims the rest of the arc to
+     * pale; null brings the usual lit zones back.
+     */
+    fun setTargetBand(lowWatts: Int, highWatts: Int, @androidx.annotation.ColorInt colour: Int) {
+        val band = Triple(lowWatts, highWatts, colour)
+        if (band == targetBand) return
+        targetBand = band
+        invalidate()
+    }
+
+    fun clearTargetBand() {
+        if (targetBand == null) return
+        targetBand = null
+        invalidate()
     }
 
     private fun animateNeedleTo(target: Float) {
@@ -190,6 +210,19 @@ class RevCounterView @JvmOverloads constructor(
 
         // Unreached part of the dial first, dimmed; then the lit part up to the needle.
         canvas.drawArc(arcRect, START_ANGLE, SWEEP_ANGLE, false, trackPaint)
+        val band = targetBand
+        if (band != null) {
+            // Riding to a target: the zones stay pale and only the target band is lit.
+            for (span in spans) {
+                val startAngle = angleFor(span.startWatts.toFloat())
+                bandPaint.color = dimZoneColours[span.zone.ordinal]
+                canvas.drawArc(arcRect, startAngle, angleFor(span.endWatts.toFloat()) - startAngle, false, bandPaint)
+            }
+            val startAngle = angleFor(band.first.toFloat())
+            bandPaint.color = band.third
+            canvas.drawArc(arcRect, startAngle, max(angleFor(band.second.toFloat()) - startAngle, 1f), false, bandPaint)
+            return
+        }
         for (span in spans) {
             val colour = zoneColours[span.zone.ordinal]
             val startAngle = angleFor(span.startWatts.toFloat())

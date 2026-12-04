@@ -40,4 +40,13 @@ class BandTest {
         assertEquals("On target", Band.GREEN.label)
         assertEquals("Well off", Band.RED.label)
     }
+
+    @Test
+    fun `cadence bands within 5, 8 and 12 rpm either way`() {
+        assertEquals(Band.GREEN, Band.ofRpm(95, 100))
+        assertEquals(Band.GREEN, Band.ofRpm(105, 100))
+        assertEquals(Band.YELLOW, Band.ofRpm(92, 100))
+        assertEquals(Band.ORANGE, Band.ofRpm(112, 100))
+        assertEquals(Band.RED, Band.ofRpm(87, 100))
+    }
 }

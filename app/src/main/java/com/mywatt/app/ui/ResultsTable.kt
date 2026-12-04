@@ -37,8 +37,14 @@ object ResultsTable {
                     context,
                     listOf(
                         cell(context, rep.repNumber.toString(), primary, bold = true),
-                        cell(context, rep.averageWatts?.toString() ?: none, primary, bold = true),
-                        cell(context, rep.targetWatts.toString(), primary, bold = false),
+                        // A cadence rep was scored on cadence, so that is what its row shows.
+                        cell(
+                            context,
+                            if (rep.cadenceTarget != null) "${rep.averageCadence ?: none} rpm" else rep.averageWatts?.toString() ?: none,
+                            primary,
+                            bold = true,
+                        ),
+                        cell(context, rep.cadenceTarget?.let { "$it rpm" } ?: rep.targetWatts.toString(), primary, bold = false),
                         rep.band?.let { cell(context, it.label, bandColor(context, it), bold = true) }
                             ?: cell(context, context.getString(R.string.results_no_power), secondary, bold = false),
                         cell(context, rep.peakHr?.toString() ?: none, primary, bold = false),

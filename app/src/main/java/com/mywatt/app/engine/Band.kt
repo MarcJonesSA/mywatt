@@ -24,5 +24,19 @@ enum class Band(val maxDeviation: Double, val label: String) {
             val deviation = abs(watts - targetWatts).toDouble() / targetWatts
             return entries.first { deviation <= it.maxDeviation }
         }
+
+        /**
+         * The band for [rpm] against a cadence target, for sessions scored on cadence:
+         * within 5 rpm green, 8 yellow, 12 orange, red beyond.
+         */
+        fun ofRpm(rpm: Int, targetRpm: Int): Band {
+            val off = abs(rpm - targetRpm)
+            return when {
+                off <= 5 -> GREEN
+                off <= 8 -> YELLOW
+                off <= 12 -> ORANGE
+                else -> RED
+            }
+        }
     }
 }

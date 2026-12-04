@@ -5,6 +5,8 @@
     <string name="unit_watts">W</string>
     <string name="label_cadence">CADENCE</string>
     <string name="unit_rpm">rpm</string>
+    <string name="label_hr">HR</string>
+    <string name="label_gear">GEAR</string>
     <string name="label_speed">SPEED</string>
     <string name="speed_value">%1$s km/h</string>
     <string name="label_elapsed">TIME</string>
@@ -118,7 +120,9 @@
     <string name="session_easy_target">Easy · %1$d W</string>
     <string name="session_set_rep_of">Set %1$d of %2$d · Rep %3$d of %4$d</string>
     <string name="session_ramp_step">Step %1$d · %2$d W</string>
-    <string name="session_cadence">Cadence %1$s → %2$d rpm</string>
+    <string name="session_rpm">%1$s rpm</string>
+    <string name="session_cadence_target">target %1$d</string>
+    <string name="session_ceiling">Keep under %1$d W</string>
     <string name="test_offer_title">Save to your profile?</string>
     <string name="test_offer_ftp">FTP %1$d W (now %2$d W)</string>
     <string name="test_offer_max_hr">Max HR %1$d bpm (now %2$s)</string>
@@ -130,8 +134,9 @@
     <string name="session_recover">Recover · HR %1$s → %2$s · %3$s</string>
     <string name="session_recover_no_gate">Recover · HR %1$s · %2$s</string>
     <string name="session_building">building</string>
-    <string name="session_time_left">LEFT</string>
-    <string name="session_time_elapsed">ELAPSED</string>
+    <string name="session_time_left">TIME LEFT</string>
+    <string name="session_time_recovering">RECOVERING</string>
+    <string name="session_time_to_target">TO TARGET</string>
     <string name="action_pause">Pause</string>
     <string name="action_resume">Resume</string>
     <string name="action_end">End</string>

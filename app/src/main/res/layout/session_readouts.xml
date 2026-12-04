@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Heart rate, gear and cadence side by side under the session's big number, in the same
+     cards as the Quick Ride readouts. The cadence card shows the rep's cadence target, and
+     is tinted by how close the rider is to it, when there is one. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        style="@style/ReadoutCard"
+        android:layout_width="0dp"
+        android:layout_weight="1">
+
+        <TextView
+            style="@style/ReadoutLabel"
+            android:text="@string/label_hr" />
+
+        <TextView
+            android:id="@+id/hrValue"
+            style="@style/ReadoutValue"
+            tools:text="158" />
+    </LinearLayout>
+
+    <LinearLayout
+        style="@style/ReadoutCard"
+        android:layout_width="0dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1">
+
+        <TextView
+            style="@style/ReadoutLabel"
+            android:text="@string/label_gear" />
+
+        <TextView
+            android:id="@+id/gearValue"
+            style="@style/ReadoutValue"
+            tools:text="12" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/cadenceCard"
+        style="@style/ReadoutCard"
+        android:layout_width="0dp"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1">
+
+        <TextView
+            style="@style/ReadoutLabel"
+            android:text="@string/label_cadence" />
+
+        <TextView
+            android:id="@+id/cadenceValue"
+            style="@style/ReadoutValue"
+            tools:text="92 rpm" />
+
+        <TextView
+            android:id="@+id/cadenceTarget"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp"
+            android:visibility="gone"
+            tools:text="target 100"
+            tools:visibility="visible" />
+    </LinearLayout>
+</LinearLayout>

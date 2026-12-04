@@ -60,6 +60,10 @@ data class RepRecord(
     val minuteDrops: String,
     val recoverySeconds: Int?,
     val gateTimedOut: Boolean,
+    /** Since version 4; null for a rep scored on watts. */
+    val cadenceTarget: Int? = null,
+    /** Since version 4. */
+    val averageCadence: Int? = null,
 )
 
 /** One point of a session's power curve: its best average [watts] over [seconds] (since version 3). */
@@ -119,6 +123,8 @@ fun RepResult.toRecord(sessionRecordId: Long): RepRecord = RepRecord(
     minuteDrops = minuteDrops.joinToString(" "),
     recoverySeconds = recoverySeconds,
     gateTimedOut = gateTimedOut,
+    cadenceTarget = cadenceTarget,
+    averageCadence = averageCadence,
 )
 
 fun RepRecord.toRepResult(): RepResult = RepResult(
@@ -135,4 +141,6 @@ fun RepRecord.toRepResult(): RepResult = RepResult(
     minuteDrops = minuteDrops.split(' ').mapNotNull { it.toIntOrNull() },
     recoverySeconds = recoverySeconds,
     gateTimedOut = gateTimedOut,
+    cadenceTarget = cadenceTarget,
+    averageCadence = averageCadence,
 )

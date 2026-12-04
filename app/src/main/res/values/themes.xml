@@ -13,6 +13,17 @@
     </style>
 
     <!-- The small cards in the ride screens' cadence / speed / time row. -->
+    <!-- One readout card: a label over a value. -->
+    <style name="ReadoutCard">
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_card</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+    </style>
+
     <style name="ReadoutLabel">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

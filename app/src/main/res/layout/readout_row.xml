@@ -8,15 +8,9 @@
     android:orientation="horizontal">
 
     <LinearLayout
+        style="@style/ReadoutCard"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:background="@drawable/bg_card"
-        android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp">
+        android:layout_weight="1">
 
         <TextView
             style="@style/ReadoutLabel"
@@ -45,16 +39,10 @@
     </LinearLayout>
 
     <LinearLayout
+        style="@style/ReadoutCard"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:layout_weight="1"
-        android:background="@drawable/bg_card"
-        android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp">
+        android:layout_weight="1">
 
         <TextView
             style="@style/ReadoutLabel"
@@ -67,16 +55,10 @@
     </LinearLayout>
 
     <LinearLayout
+        style="@style/ReadoutCard"
         android:layout_width="0dp"
-        android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
-        android:layout_weight="1"
-        android:background="@drawable/bg_card"
-        android:orientation="vertical"
-        android:paddingStart="12dp"
-        android:paddingEnd="8dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="10dp">
+        android:layout_weight="1">
 
         <TextView
             style="@style/ReadoutLabel"

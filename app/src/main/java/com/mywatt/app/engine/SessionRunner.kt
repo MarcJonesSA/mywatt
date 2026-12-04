@@ -52,9 +52,21 @@ data class RepResult(
     val recoverySeconds: Int?,
     /** True if the recovery hit [HrGate.maxSeconds] without HR reaching the gate. */
     val gateTimedOut: Boolean,
+    /** The rep's cadence target; a rep with one is scored on cadence, its watts only a ceiling. */
+    val cadenceTarget: Int? = null,
+    /** Average cadence over the rep, seconds without a reading left out; null if none. */
+    val averageCadence: Int? = null,
 ) {
-    /** How close the average came to target; null without power data. */
-    val band: Band? get() = averageWatts?.let { Band.of(it, targetWatts) }
+    /**
+     * How close the rep came to target: on cadence for a rep with a cadence target, else on
+     * watts. Null without the data to judge it.
+     */
+    val band: Band?
+        get() = if (cadenceTarget != null) {
+            averageCadence?.let { Band.ofRpm(it, cadenceTarget) }
+        } else {
+            averageWatts?.let { Band.of(it, targetWatts) }
+        }
 
     /** [peakHr] minus [preHr], or null until both are known. */
     val rise: Int? get() = if (preHr != null && peakHr != null) peakHr - preHr else null
@@ -91,7 +103,10 @@ data class SessionState(
     val targetWatts: Int?,
     /** Running average watts during a rep; null outside one or before any power reading. */
     val liveRepAverage: Int?,
-    /** The band of this second's watts against target during a rep; null outside one or without a reading. */
+    /**
+     * The band of this second's watts against target during a rep (its cadence, for a rep
+     * with a cadence target); null outside one or without a reading.
+     */
     val band: Band?,
     /**
      * True for the first [SessionRunner.GEAR_NAG_SECONDS] of a rep when the gear on the
@@ -233,6 +248,8 @@ class SessionRunner(val session: Session) {
     private var repStartGear: Int? = null
     private var repPreHr: Int? = null
     private var repPeakHr: Int? = null
+    private var repCadenceSum = 0L
+    private var repCadenceTicks = 0
 
     // The run of back-to-back reps the next gate judges.
     private var effortPreHr: Int? = null
@@ -297,6 +314,10 @@ class SessionRunner(val session: Session) {
                         continue
                     }
                     accumulate(watts, rawWatts, hrBpm, gear)
+                    if (cadenceRpm != null) {
+                        repCadenceSum += cadenceRpm
+                        repCadenceTicks++
+                    }
                     if (rawWatts != null && secondsIn >= Rep.SHORT_REP_RAMP_IN_SECONDS) {
                         repRawAfterRampIn += rawWatts.coerceAtLeast(0)
                     }
@@ -356,7 +377,7 @@ class SessionRunner(val session: Session) {
             }
         }
 
-        publish(elapsedSeconds, watts, hrBpm, gear, rawWatts)
+        publish(elapsedSeconds, watts, hrBpm, gear, rawWatts, cadenceRpm)
     }
 
     /**
@@ -408,6 +429,8 @@ class SessionRunner(val session: Session) {
         repStartGear = null
         repPreHr = null
         repPeakHr = null
+        repCadenceSum = 0
+        repCadenceTicks = 0
     }
 
     private fun accumulate(watts: Int?, rawWatts: Int?, hrBpm: Int?, gear: Int?) {
@@ -455,6 +478,8 @@ class SessionRunner(val session: Session) {
             minuteDrops = emptyList(),
             recoverySeconds = null,
             gateTimedOut = false,
+            cadenceTarget = rep.cadenceRpm,
+            averageCadence = if (repCadenceTicks == 0) null else (repCadenceSum.toDouble() / repCadenceTicks).roundToInt(),
         )
     }
 
@@ -534,7 +559,7 @@ class SessionRunner(val session: Session) {
         reps[reps.lastIndex] = rep.copy(recoverySeconds = sinceEnd, gateTimedOut = timedOut)
     }
 
-    private fun publish(elapsedSeconds: Long, watts: Int?, hrBpm: Int?, gear: Int?, rawWatts: Int? = watts) {
+    private fun publish(elapsedSeconds: Long, watts: Int?, hrBpm: Int?, gear: Int?, rawWatts: Int?, cadenceRpm: Int?) {
         val snapshot = reps.toList()
         if (finished) {
             _state.value = SessionState(
@@ -577,7 +602,12 @@ class SessionRunner(val session: Session) {
         }
         val target = block.scoredTarget(secondsIn, rampStepIndex)
         val judged = if (shortRep != null) rawWatts else watts
-        val band = if (judged != null && target != null && !rampingIn) Band.of(judged, target) else null
+        val cadenceTarget = (block as? Rep)?.cadenceRpm
+        val band = when {
+            cadenceTarget != null -> cadenceRpm?.let { Band.ofRpm(it, cadenceTarget) }
+            judged != null && target != null && !rampingIn -> Band.of(judged, target)
+            else -> null
+        }
         val gearNag = block is Rep && block.kind.gearNag &&
             secondsIn < GEAR_NAG_SECONDS && gearNagDue(repStartGear)
         val phase = when {
@@ -620,7 +650,7 @@ class SessionRunner(val session: Session) {
             finished = false,
             statusLine = statusLine(block, secondsIn, secondsLeft, repNumber, liveAverage, phase, gateHr, hrBpm, easyTarget),
             easyTargetWatts = easyTarget,
-            cadenceTarget = (block as? Rep)?.cadenceRpm,
+            cadenceTarget = cadenceTarget,
             setNumber = (block as? Rep)?.set ?: 0,
             rampStep = if (block is Ramp) rampStepIndex + 1 else null,
             releaseIn = releaseIn,

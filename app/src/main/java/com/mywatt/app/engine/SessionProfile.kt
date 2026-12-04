@@ -17,6 +17,8 @@ data class ProfileBar(
     val hatched: Boolean = false,
     /** True for a scored effort (rep, ramp step), false for easy riding. */
     val effort: Boolean = false,
+    /** True for a recovery between efforts, gated or fixed; drawn amber, as on the dial. */
+    val recovery: Boolean = false,
 ) {
     val endSeconds: Int get() = startSeconds + seconds
 }
@@ -54,7 +56,7 @@ object SessionProfile {
                     t += block.seconds
                 }
                 is Easy -> {
-                    bars += ProfileBar(index, t, block.seconds, pct(block.targetWatts))
+                    bars += ProfileBar(index, t, block.seconds, pct(block.targetWatts), recovery = true)
                     t += block.seconds
                 }
                 is CoolDown -> {
@@ -66,7 +68,7 @@ object SessionProfile {
                     t += block.seconds
                 }
                 is Recovery -> {
-                    bars += ProfileBar(index, t, GATED_NOMINAL_SECONDS, GATED_PERCENT, hatched = true)
+                    bars += ProfileBar(index, t, GATED_NOMINAL_SECONDS, GATED_PERCENT, hatched = true, recovery = true)
                     t += GATED_NOMINAL_SECONDS
                 }
                 is Ramp -> {
