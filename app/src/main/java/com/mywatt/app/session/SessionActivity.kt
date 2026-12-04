@@ -212,7 +212,7 @@ class SessionActivity : AppCompatActivity() {
         readouts.hrValue.setTextColor(
             ContextCompat.getColor(
                 this,
-                if (hr != null && live?.hrContactLost == false) R.color.text_primary else R.color.text_secondary,
+                if (hr != null && !live.hrContactLost) R.color.text_primary else R.color.text_secondary,
             )
         )
         val gear = live?.gear

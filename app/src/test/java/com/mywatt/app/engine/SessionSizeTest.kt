@@ -53,7 +53,7 @@ class SessionSizeTest {
     @Test
     fun `duration grows with size`() {
         val s = session("three-by-one")
-        assertEquals(s.durationMinutes, s.minutes(1.0))
+        assertEquals(17, s.minutes(1.0))
         assertTrue(s.minutes(2.0) > s.minutes(1.5) && s.minutes(1.5) > s.minutes(1.0))
     }
 

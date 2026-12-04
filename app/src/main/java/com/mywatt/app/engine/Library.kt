@@ -47,7 +47,6 @@ data class LibrarySession(
     val id: String,
     val name: String,
     val region: Region,
-    val durationMinutes: Int,
     val oneLineWhy: String,
     val screenMode: ScreenMode,
     val blocks: List<Step>,
@@ -167,7 +166,7 @@ class LibraryParseException(message: String) : IllegalArgumentException(message)
  * The session library, written as data in [SOURCE] and parsed on first use.
  *
  * Format: one session per paragraph, one `key: value` per line. Keys: id, name, region,
- * minutes, mode (Dial or NumberFirst), why, blocks; and optionally max (the largest size
+ * mode (Dial or NumberFirst), why, blocks; and optionally max (the largest size
  * it may be ridden at, default 1), warmup and cooldown, which default to `5m @55` and
  * `3m @50` (`none` drops them).
  *
@@ -201,7 +200,6 @@ object Library {
         id: three-by-one
         name: Three by One
         region: VO2max
-        minutes: 17
         max: 2.5
         mode: NumberFirst
         why: Three hard minutes, and how fast your heart comes back after each.
@@ -210,7 +208,6 @@ object Library {
         id: ronnestad-30-15
         name: Rønnestad 30/15
         region: VO2max
-        minutes: 43
         max: 2.5
         mode: NumberFirst
         why: Short on/off bursts that keep you near VO2max for longer than steady reps.
@@ -219,7 +216,6 @@ object Library {
         id: vo2-5x5
         name: VO2 5×5
         region: VO2max
-        minutes: 43
         max: 2.5
         mode: Dial
         why: Five long VO2max reps to stretch your aerobic ceiling.
@@ -228,7 +224,6 @@ object Library {
         id: vo2-3x3
         name: VO2 3×3
         region: VO2max
-        minutes: 23
         max: 2.5
         mode: NumberFirst
         why: Three harder, shorter VO2max reps when time is tight.
@@ -237,7 +232,6 @@ object Library {
         id: piano-fingers
         name: Piano Fingers
         region: Anaerobic
-        minutes: 29
         max: 2
         mode: NumberFirst
         why: Seven minutes climbing in 5% steps to find where the legs give out.
@@ -246,7 +240,6 @@ object Library {
         id: lead-weight
         name: Lead Weight
         region: Anaerobic
-        minutes: 30
         max: 1
         mode: NumberFirst
         why: A heavy two minutes first, then rising one-minute efforts on tired legs.
@@ -255,7 +248,6 @@ object Library {
         id: stepdown
         name: Stepdown
         region: VO2max
-        minutes: 23
         max: 2
         mode: NumberFirst
         why: Start hard and hold on as the target falls, three minutes at a time.
@@ -264,7 +256,6 @@ object Library {
         id: threshold-5x8
         name: Threshold 5×8
         region: Threshold
-        minutes: 60
         max: 3
         mode: Dial
         why: Forty minutes just under FTP to lift what you can hold for an hour.
@@ -273,7 +264,6 @@ object Library {
         id: sweet-spot-3x10
         name: Sweet Spot 3×10
         region: Threshold
-        minutes: 46
         max: 3
         mode: Dial
         why: Solid threshold work that you can recover from by tomorrow.
@@ -282,7 +272,6 @@ object Library {
         id: over-unders
         name: Over-Unders
         region: Threshold
-        minutes: 43
         max: 3
         mode: Dial
         why: Two minutes just under FTP, one just over, to teach your legs to clear the burn.
@@ -291,7 +280,6 @@ object Library {
         id: tempo-3x10
         name: Tempo 3×10
         region: Threshold
-        minutes: 48
         max: 3
         mode: Dial
         why: Steady tempo to build the base under your threshold.
@@ -300,7 +288,6 @@ object Library {
         id: low-cadence-force
         name: Low-Cadence Force
         region: Threshold
-        minutes: 40
         max: 3
         mode: Dial
         why: Big gear, slow legs: muscular strength at a sub-threshold load.
@@ -309,7 +296,6 @@ object Library {
         id: neuro-sprints
         name: Neuro Sprints
         region: Neuromuscular
-        minutes: 24
         max: 2
         mode: NumberFirst
         why: Six flat-out sprints with full rest, for peak power.
@@ -318,7 +304,6 @@ object Library {
         id: tabata
         name: Tabata
         region: Anaerobic
-        minutes: 12
         max: 2
         mode: NumberFirst
         why: Four minutes of 20/10 that empties the anaerobic tank.
@@ -327,7 +312,6 @@ object Library {
         id: z2-45
         name: Z2 45
         region: Endurance
-        minutes: 53
         max: 3
         mode: Dial
         why: An easy aerobic ride that builds endurance without much fatigue.
@@ -336,7 +320,6 @@ object Library {
         id: cadence-drills
         name: Cadence Drills
         region: Endurance
-        minutes: 30
         max: 2
         mode: Dial
         why: Easy-load spins at 100 rpm to make a quick, smooth pedal stroke feel normal again.
@@ -345,7 +328,6 @@ object Library {
         id: test-ramp
         name: TEST Ramp
         region: Test
-        minutes: 18
         max: 1
         mode: NumberFirst
         why: One-minute steps up 20 W until you can't hold them; FTP from your last full step.
@@ -355,7 +337,6 @@ object Library {
         id: test-20
         name: TEST 20-min
         region: Test
-        minutes: 40
         max: 1
         mode: NumberFirst
         why: The classic: your best 20 minutes, with FTP set at 95% of it.
@@ -380,7 +361,7 @@ object Library {
                 if (dupes.isNotEmpty()) throw LibraryParseException("duplicate id: ${dupes.joinToString()}")
             }
 
-    private val KEYS = setOf("id", "name", "region", "minutes", "max", "mode", "why", "blocks", "warmup", "cooldown")
+    private val KEYS = setOf("id", "name", "region", "max", "mode", "why", "blocks", "warmup", "cooldown")
 
     private fun parseSession(paragraph: String): LibrarySession {
         val fields = LinkedHashMap<String, String>()
@@ -402,8 +383,6 @@ object Library {
                 ?: throw LibraryParseException("unknown region '${fields["region"]}'")
             val mode = ScreenMode.entries.firstOrNull { it.name == need("mode") }
                 ?: throw LibraryParseException("unknown mode '${fields["mode"]}'")
-            val minutes = need("minutes").toIntOrNull()?.takeIf { it > 0 }
-                ?: throw LibraryParseException("minutes must be a positive whole number")
 
             val steps = ArrayList<Step>()
             val warm = fields["warmup"] ?: DEFAULT_WARMUP
@@ -414,7 +393,7 @@ object Library {
 
             val max = (fields["max"] ?: "1").toDoubleOrNull()?.takeIf { it in LibrarySession.SIZES }
                 ?: throw LibraryParseException("max must be one of ${LibrarySession.SIZES}")
-            return LibrarySession(id, need("name"), region, minutes, need("why"), mode, steps, max)
+            return LibrarySession(id, need("name"), region, need("why"), mode, steps, max)
         } catch (e: LibraryParseException) {
             throw LibraryParseException("$id: ${e.message}")
         }

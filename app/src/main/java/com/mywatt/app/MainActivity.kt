@@ -39,6 +39,7 @@ import com.mywatt.app.ride.Ride
 import com.mywatt.app.session.ActiveSession
 import com.mywatt.app.session.SessionActivity
 import com.mywatt.app.session.SessionService
+import com.mywatt.app.engine.SessionController
 import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
@@ -519,7 +520,7 @@ class MainActivity : AppCompatActivity() {
                 val session = Library.byId(id) ?: return
                 val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
                 val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).coerceAtMost(session.maxSize)
-                ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting, boost, size))
+                ActiveSession.start(SessionController(session.build(settings.ftpWatts, settings.recoverySetting, boost, size)))
             }
             SessionService.start(this)
         }
@@ -550,7 +551,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         /** A [Library] session id to start as soon as this screen is up. */
-        const val EXTRA_START_SESSION = "start_session"
+        private const val EXTRA_START_SESSION = "start_session"
         private const val EXTRA_SIZE = "size"
         private const val EXTRA_RESUME = "resume"
 

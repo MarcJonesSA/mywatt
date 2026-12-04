@@ -85,9 +85,6 @@ class LibraryTest {
             "test-20" to 600 + 300 + 1200 + 300,
         )
         assertEquals(seconds, Library.sessions.associate { it.id to it.nominalSeconds() })
-        Library.sessions.forEach { s ->
-            assertEquals(s.id, s.durationMinutes, Math.round(s.nominalSeconds() / 60.0).toInt())
-        }
     }
 
     // ---- Targets ------------------------------------------------------------------------------
@@ -226,7 +223,7 @@ class LibraryTest {
 
     @Test
     fun `malformed library text is rejected with the session named`() {
-        fun bad(blocks: String, extra: String = "") = "id: x\nname: X\nregion: Test\nminutes: 9\nmode: Dial\nwhy: y\nblocks: $blocks$extra"
+        fun bad(blocks: String, extra: String = "") = "id: x\nname: X\nregion: Test\nmode: Dial\nwhy: y\nblocks: $blocks$extra"
         assertEquals(1, Library.parse(bad("rep 1m @100")).size)
         listOf(
             bad("rep 1m"),
@@ -252,7 +249,7 @@ class LibraryTest {
 
     @Test
     fun `defaults can be replaced or dropped`() {
-        val text = "id: x\nname: X\nregion: Test\nminutes: 1\nmode: Dial\nwhy: y\nwarmup: none\ncooldown: 30s @40\nblocks: rep 30s @100"
+        val text = "id: x\nname: X\nregion: Test\nmode: Dial\nwhy: y\nwarmup: none\ncooldown: 30s @40\nblocks: rep 30s @100"
         assertEquals(listOf(RepStep(30, 100), CoolDownStep(30, 40)), Library.parse(text).single().blocks)
     }
 

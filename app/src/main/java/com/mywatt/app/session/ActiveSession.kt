@@ -1,7 +1,6 @@
 package com.mywatt.app.session
 
 import com.mywatt.app.bluetooth.GearReading
-import com.mywatt.app.engine.Session
 import com.mywatt.app.engine.SessionController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,16 +61,13 @@ object ActiveSession {
     val muted = MutableStateFlow(false)
 
     /** Makes [controller] the session under way; [startedAtMs] is earlier for one resumed after a crash. */
-    fun start(controller: SessionController, startedAtMs: Long = System.currentTimeMillis()): SessionController {
+    fun start(controller: SessionController, startedAtMs: Long = System.currentTimeMillis()) {
         ftpOfferAnswered = false
         muted.value = false
         saveFailed.value = false
         this.startedAtMs = startedAtMs
         _controller.value = controller
-        return controller
     }
-
-    fun start(session: Session): SessionController = start(SessionController(session))
 
     fun clear() {
         _controller.value = null

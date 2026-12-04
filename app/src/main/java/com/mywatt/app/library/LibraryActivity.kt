@@ -75,7 +75,7 @@ class LibraryActivity : AppCompatActivity() {
             sessions.forEach { session ->
                 val row = layoutInflater.inflate(R.layout.item_list_row, list, false)
                 row.findViewById<TextView>(R.id.rowTitle).text =
-                    getString(R.string.library_row_title, session.name, session.durationMinutes)
+                    getString(R.string.library_row_title, session.name, session.minutes())
                 row.findViewById<TextView>(R.id.rowSubtitle).text = session.oneLineWhy
                 row.setOnClickListener { confirm(session) }
                 list.addView(row)

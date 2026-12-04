@@ -155,7 +155,7 @@ data class SessionState(
                 secondsInBlock = 0,
                 secondsLeft = first.fixedSeconds ?: (first as? Ramp)?.stepSeconds,
                 repNumber = 0,
-                targetWatts = first.scoredTarget(0, 0),
+                targetWatts = first.scoredTarget(0),
                 liveRepAverage = null,
                 band = null,
                 gearNag = false,
@@ -183,8 +183,8 @@ val Block.fixedSeconds: Int?
         is Recovery, is Ramp -> null
     }
 
-/** The target of a scored effort at [secondsIn] (a ramp's [rampIndex] step), or null. */
-private fun Block.scoredTarget(secondsIn: Int, rampIndex: Int): Int? = when (this) {
+/** The target of a scored effort (for a ramp, of step [rampIndex]), or null. */
+private fun Block.scoredTarget(rampIndex: Int): Int? = when (this) {
     is Rep -> targetWatts
     is Ramp -> stepTarget(rampIndex)
     else -> null
@@ -389,7 +389,7 @@ class SessionRunner(
             }
         }
 
-        publish(elapsedSeconds, watts, hrBpm, gear, rawWatts, cadenceRpm)
+        publish(elapsedSeconds, watts, hrBpm, rawWatts, cadenceRpm)
     }
 
     /**
@@ -571,7 +571,7 @@ class SessionRunner(
         reps[reps.lastIndex] = rep.copy(recoverySeconds = sinceEnd, gateTimedOut = timedOut)
     }
 
-    private fun publish(elapsedSeconds: Long, watts: Int?, hrBpm: Int?, gear: Int?, rawWatts: Int?, cadenceRpm: Int?) {
+    private fun publish(elapsedSeconds: Long, watts: Int?, hrBpm: Int?, rawWatts: Int?, cadenceRpm: Int?) {
         val snapshot = reps.toList()
         if (finished) {
             _state.value = SessionState(
@@ -612,7 +612,7 @@ class SessionRunner(
             is Ramp -> block.stepSeconds - secondsIn % block.stepSeconds
             else -> block.fixedSeconds?.let { it - secondsIn }
         }
-        val target = block.scoredTarget(secondsIn, rampStepIndex)
+        val target = block.scoredTarget(rampStepIndex)
         val judged = if (shortRep != null) rawWatts else watts
         val cadenceTarget = (block as? Rep)?.cadenceRpm
         val band = when {
