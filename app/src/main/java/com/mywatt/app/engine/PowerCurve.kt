@@ -10,12 +10,11 @@ object PowerCurve {
 
     /**
      * Seconds to best average watts for every duration the ride was long enough for.
-     * A second without a reading counts as 0 W (as a power meter records a dropout), so a
-     * window cannot score on the few seconds that did report. Durations with no power at
-     * all are left out.
+     * Seconds without a reading (dropouts) are skipped rather than counted as 0 W, so a
+     * Bluetooth blip does not pull a best down. Durations with no power at all are left out.
      */
     fun of(rawWatts: List<Int?>): Map<Int, Int> {
-        val watts = rawWatts.map { it?.coerceAtLeast(0) ?: 0 }
+        val watts = rawWatts.mapNotNull { it?.coerceAtLeast(0) }
         return DURATIONS.filter { it <= watts.size }
             .associateWith { best(watts, it) }
             .filterValues { it > 0 }

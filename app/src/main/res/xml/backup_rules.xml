@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Settings and the training history (Room keeps it in WAL mode, hence the extra files). -->
 <full-backup-content>
     <include domain="sharedpref" path="mywatt_settings.xml" />
+    <include domain="database" path="mywatt.db" />
+    <include domain="database" path="mywatt.db-wal" />
+    <include domain="database" path="mywatt.db-shm" />
 </full-backup-content>

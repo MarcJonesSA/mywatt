@@ -55,6 +55,9 @@ object ActiveSession {
         return true
     }
 
+    /** True once saving the result has failed; the results page then keeps it on screen. */
+    val saveFailed = MutableStateFlow(false)
+
     /** Cues silenced from the session screen; for this session only. */
     val muted = MutableStateFlow(false)
 
@@ -62,6 +65,7 @@ object ActiveSession {
     fun start(controller: SessionController, startedAtMs: Long = System.currentTimeMillis()): SessionController {
         ftpOfferAnswered = false
         muted.value = false
+        saveFailed.value = false
         this.startedAtMs = startedAtMs
         _controller.value = controller
         return controller

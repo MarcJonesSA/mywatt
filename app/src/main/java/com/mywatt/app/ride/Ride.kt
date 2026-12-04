@@ -10,9 +10,9 @@ import com.mywatt.app.bluetooth.HeartRateMeasurement
 import com.mywatt.app.bluetooth.HeartRateState
 import com.mywatt.app.data.PowerSmoother
 import com.mywatt.app.data.RideLog
-import com.mywatt.app.data.SessionCheckpoint
+
 import com.mywatt.app.data.RiderSettings
-import com.mywatt.app.data.history.HistoryDatabase
+import com.mywatt.app.data.history.saveSession
 import com.mywatt.app.audio.CueSpeaker
 import com.mywatt.app.engine.CuePlanner
 import com.mywatt.app.engine.CueSettings
@@ -165,11 +165,8 @@ class Ride private constructor(context: Context) {
                 val result = controller.result.filterNotNull().first()
                 if (!ActiveSession.claimSave(controller)) return@collectLatest
                 val startedAt = ActiveSession.startedAtMs
-                scope.launch(Dispatchers.IO) {
-                    runCatching {
-                        HistoryDatabase.get(appContext).dao().insert(result, startedAt, System.currentTimeMillis())
-                        SessionCheckpoint.clear(appContext)
-                    }.onFailure { Log.e(TAG, "Could not save session result", it) }
+                scope.launch {
+                    if (!saveSession(appContext, result, startedAt)) ActiveSession.saveFailed.value = true
                 }
             }
         }

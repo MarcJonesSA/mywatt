@@ -1,6 +1,10 @@
 package com.mywatt.app.data.history
 
 import android.content.Context
+import android.util.Log
+import com.mywatt.app.data.SessionCheckpoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Insert
@@ -11,6 +15,18 @@ import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.mywatt.app.engine.SessionResult
+
+/**
+ * Saves [result], started at [startedAtMs], to the history and clears the crash checkpoint;
+ * false (logged) if it could not be saved, in which case the checkpoint stays.
+ */
+suspend fun saveSession(context: Context, result: SessionResult, startedAtMs: Long): Boolean =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            HistoryDatabase.get(context).dao().insert(result, startedAtMs, System.currentTimeMillis())
+            SessionCheckpoint.clear(context)
+        }.onFailure { Log.e("History", "Could not save session result", it) }.isSuccess
+    }
 
 @Dao
 abstract class HistoryDao {

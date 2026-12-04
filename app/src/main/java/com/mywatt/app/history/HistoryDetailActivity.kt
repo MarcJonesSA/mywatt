@@ -31,13 +31,14 @@ class HistoryDetailActivity : AppCompatActivity() {
         val id = intent.getLongExtra(EXTRA_ID, -1L)
         lifecycleScope.launch {
             val dao = HistoryDatabase.get(this@HistoryDetailActivity).dao()
-            val entry = dao.sessionWithReps(id)
+            val loaded = runCatching { dao.sessionWithReps(id) to dao.allTimeBests() }.getOrNull()
+            val entry = loaded?.first
             if (entry == null) {
                 finish()
                 return@launch
             }
             render(entry)
-            val bests = dao.allTimeBests().associate { it.seconds to it.watts }
+            val bests = loaded.second.associate { it.seconds to it.watts }
             binding.curveLabel.isVisible = bests.isNotEmpty()
             binding.powerCurve.isVisible = bests.isNotEmpty()
             binding.powerCurve.setBests(bests)

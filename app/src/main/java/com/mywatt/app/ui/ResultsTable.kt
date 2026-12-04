@@ -3,6 +3,8 @@ package com.mywatt.app.ui
 import android.content.Context
 import android.graphics.Typeface
 import android.view.Gravity
+import android.view.View
+import androidx.core.view.isVisible
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
@@ -15,10 +17,15 @@ import com.mywatt.app.engine.RepResult
 /** The per-rep results table, shared by the session results page and the history. */
 object ResultsTable {
 
-    /** Fills [table] with a header row and one row per rep. */
+    /**
+     * Fills [table] with a header row and one row per rep. With no reps its card (the
+     * table's parent) is hidden: headers alone squeeze to a letter a line.
+     */
     fun render(table: TableLayout, reps: List<RepResult>) {
         val context = table.context
         table.removeAllViews()
+        (table.parent as? View)?.isVisible = reps.isNotEmpty()
+        if (reps.isEmpty()) return
         val secondary = ContextCompat.getColor(context, R.color.text_secondary)
         val primary = ContextCompat.getColor(context, R.color.text_primary)
         val none = context.getString(R.string.no_reading)

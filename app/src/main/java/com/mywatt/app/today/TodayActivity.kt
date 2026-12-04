@@ -21,6 +21,7 @@ import com.mywatt.app.session.ActiveSession
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.data.TrainingState
 import com.mywatt.app.data.history.HistoryDatabase
+import com.mywatt.app.data.history.saveSession
 import com.mywatt.app.data.localEpochDay
 import com.mywatt.app.databinding.ActivityTodayBinding
 import com.mywatt.app.engine.GapReason
@@ -94,14 +95,9 @@ class TodayActivity : AppCompatActivity() {
             .setCancelable(false)
             .setNegativeButton(R.string.resume_save) { _, _ ->
                 lifecycleScope.launch {
-                    val saved = withContext(Dispatchers.IO) {
-                        runCatching {
-                            HistoryDatabase.get(this@TodayActivity).dao()
-                                .insert(checkpoint.result(), checkpoint.startedAtMs, System.currentTimeMillis())
-                            SessionCheckpoint.clear(this@TodayActivity)
-                        }.isSuccess
+                    if (!saveSession(this@TodayActivity, checkpoint.result(), checkpoint.startedAtMs)) {
+                        Toast.makeText(this@TodayActivity, R.string.save_failed, Toast.LENGTH_LONG).show()
                     }
-                    if (!saved) Toast.makeText(this@TodayActivity, R.string.save_failed, Toast.LENGTH_LONG).show()
                     render()
                 }
             }

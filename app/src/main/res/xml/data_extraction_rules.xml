@@ -2,8 +2,14 @@
 <data-extraction-rules>
     <cloud-backup>
         <include domain="sharedpref" path="mywatt_settings.xml" />
+        <include domain="database" path="mywatt.db" />
+        <include domain="database" path="mywatt.db-wal" />
+        <include domain="database" path="mywatt.db-shm" />
     </cloud-backup>
     <device-transfer>
         <include domain="sharedpref" path="mywatt_settings.xml" />
+        <include domain="database" path="mywatt.db" />
+        <include domain="database" path="mywatt.db-wal" />
+        <include domain="database" path="mywatt.db-shm" />
     </device-transfer>
 </data-extraction-rules>

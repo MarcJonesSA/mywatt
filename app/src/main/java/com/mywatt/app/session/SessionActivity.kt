@@ -28,6 +28,7 @@ import com.mywatt.app.R
 import com.mywatt.app.engine.clock
 import com.mywatt.app.engine.formatDrop
 import com.mywatt.app.data.RiderProfile
+import com.mywatt.app.data.history.saveSession
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.databinding.ActivitySessionBinding
 import com.mywatt.app.engine.Band
@@ -90,12 +91,12 @@ class SessionActivity : AppCompatActivity() {
         binding.muteButton.visibility = if (RiderSettings(this).cueSettings.enabled) View.VISIBLE else View.GONE
         binding.endButton.setOnClickListener { controller.end() }
         binding.shareResultsButton.setOnClickListener { shareLatestLogs(this) }
-        binding.doneButton.setOnClickListener { leave() }
+        binding.doneButton.setOnClickListener { done() }
 
         // Back during a session pauses it rather than abandoning it; End is the way out.
         onBackPressedDispatcher.addCallback(this) {
             if (controller.ended) {
-                leave()
+                done()
             } else {
                 controller.setPaused(true)
                 Toast.makeText(this@SessionActivity, R.string.session_back_paused, Toast.LENGTH_SHORT).show()
@@ -116,12 +117,36 @@ class SessionActivity : AppCompatActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                ActiveSession.saveFailed.collect { failed -> if (failed) toastSaveFailed() }
+            }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
                 ActiveSession.muted.collect { muted ->
                     binding.muteButton.setText(if (muted) R.string.cues_unmute else R.string.cues_mute)
                 }
             }
         }
     }
+
+    /**
+     * Leaves the results page, unless the result could not be saved: then it tries again
+     * and, if that fails too, says so and stays, so the result is not lost.
+     */
+    private fun done() {
+        val result = controller.result.value
+        if (!ActiveSession.saveFailed.value || result == null) return leave()
+        lifecycleScope.launch {
+            if (saveSession(this@SessionActivity, result, ActiveSession.startedAtMs)) {
+                ActiveSession.saveFailed.value = false
+                leave()
+            } else {
+                toastSaveFailed()
+            }
+        }
+    }
+
+    private fun toastSaveFailed() = Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show()
 
     private fun leave() {
         ActiveSession.clear()

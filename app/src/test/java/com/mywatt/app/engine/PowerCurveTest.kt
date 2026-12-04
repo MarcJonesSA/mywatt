@@ -19,11 +19,11 @@ class PowerCurveTest {
     }
 
     @Test
-    fun `a dropout counts as zero rather than being skipped`() {
-        val ride = listOf(300, null, null, null, null, 300, 300, 300, 300, 300)
-        assertEquals(300, PowerCurve.of(ride)[5])
-        val gappy = listOf(400, null, null, null, null)
-        assertEquals(80, PowerCurve.of(gappy)[5])
+    fun `dropouts are skipped rather than counted as zero`() {
+        val ride = listOf(300, null, 320, null, 300, 300, 300)
+        assertEquals(304, PowerCurve.of(ride)[5])
+        // Only the seconds with readings count towards a duration.
+        assertTrue(PowerCurve.of(listOf(400, null, null, null, null)).isEmpty())
     }
 
     @Test
