@@ -19,6 +19,8 @@ import com.mywatt.app.data.TrainingState
 import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.data.localEpochDay
 import com.mywatt.app.databinding.ActivityTodayBinding
+import com.google.android.material.button.MaterialButton
+import com.mywatt.app.engine.GapReason
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlannedDay
@@ -89,18 +91,25 @@ class TodayActivity : AppCompatActivity() {
         val today = localEpochDay(System.currentTimeMillis())
         val start = training.planStartDay(today)
         val weekStart = start + (today - start) / 7 * 7
-        val days = Plan.generate(profile.entryProfile, profile.weeklyHours, start, ((weekStart - start) / 7 + 1).toInt())
-        val week = days.filter { it.epochDay >= weekStart }
+        val planned = Plan.generate(profile.entryProfile, profile.weeklyHours, start, ((weekStart - start) / 7 + 1).toInt())
+        val week = Plan.easeBack(planned, training.easeFromDay, training.easeUntilDay).filter { it.epochDay >= weekStart }
         binding.dateText.text = format(today, "EEEE d MMMM")
         val day = week.first { it.epochDay == today }
         lifecycleScope.launch {
-            val (doneDays, lastReps) = withContext(Dispatchers.IO) {
+            val (doneTimes, lastReps) = withContext(Dispatchers.IO) {
                 runCatching {
                     val dao = HistoryDatabase.get(this@TodayActivity).dao()
                     val last = day.sessionId?.let { dao.lastCompleted(it) }?.let { dao.sessionWithReps(it.id) }
-                    dao.completedStartTimes().map { localEpochDay(it) }.toSet() to last?.repResults
-                }.getOrDefault(emptySet<Long>() to null)
+                    dao.completedStartTimes() to last?.repResults
+                }.getOrDefault(emptyList<Long>() to null)
             }
+            val doneDays = doneTimes.map { localEpochDay(it) }.toSet()
+            val lastTime = doneTimes.maxOrNull()
+            val lastDay = lastTime?.let { localEpochDay(it) }
+            val askGap = Plan.asksAboutGap(lastDay, today, training.gapAnsweredForDay)
+            binding.gapCard.isVisible = askGap
+            binding.todayCard.isVisible = !askGap
+            if (askGap) renderGap(lastTime!!, lastDay!!, today)
             renderCard(day, today in doneDays, lastReps)
             renderStrip(week, today, doneDays)
         }
@@ -133,6 +142,29 @@ class TodayActivity : AppCompatActivity() {
         }
         binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
         binding.startButton.setOnClickListener { start(session.id) }
+    }
+
+    /** "Last session was 20 Nov — what've you been up to?" and one tap per answer. */
+    private fun renderGap(lastTime: Long, lastDay: Long, today: Long) {
+        binding.gapText.text = getString(R.string.today_gap, SimpleDateFormat("d MMM", Locale.UK).format(Date(lastTime)))
+        binding.gapAnswers.removeAllViews()
+        val density = resources.displayMetrics.density
+        GapReason.entries.forEach { reason ->
+            binding.gapAnswers.addView(
+                MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                    text = reason.label
+                    isAllCaps = false
+                    cornerRadius = (16 * density).toInt()
+                    setOnClickListener {
+                        training.answerGap(reason, lastDay, today)
+                        render()
+                    }
+                },
+                LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (52 * density).toInt()).apply {
+                    topMargin = (8 * density).toInt()
+                },
+            )
+        }
     }
 
     private fun start(sessionId: String) {

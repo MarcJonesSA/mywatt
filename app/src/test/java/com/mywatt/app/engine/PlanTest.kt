@@ -157,4 +157,25 @@ class PlanTest {
         }
         assertTrue(eased.count { it.easing } > 0)
     }
+
+    @Test
+    fun `asks about a gap from 14 days, once per gap`() {
+        assertTrue(!Plan.asksAboutGap(lastDay = null, today = 100, answeredForDay = null))
+        assertTrue(!Plan.asksAboutGap(lastDay = 87, today = 100, answeredForDay = null))
+        assertTrue(Plan.asksAboutGap(lastDay = 86, today = 100, answeredForDay = null))
+        assertTrue(!Plan.asksAboutGap(lastDay = 86, today = 100, answeredForDay = 86))
+        // A later gap, after riding again, asks again.
+        assertTrue(Plan.asksAboutGap(lastDay = 120, today = 140, answeredForDay = 86))
+    }
+
+    @Test
+    fun `ill or injured eases for 10 days, every other answer for 7`() {
+        GapReason.entries.forEach { reason ->
+            assertEquals(reason.name, if (reason == GapReason.ILL) 10 else 7, reason.easeDays)
+        }
+        val days = plan(EntryProfile.TRAINED, WeeklyHours.OVER_8)
+        val eased = Plan.easeBack(days, start, start + GapReason.ILL.easeDays)
+        assertTrue(eased.take(10).none { Plan.isHard(it) })
+        assertTrue(Plan.isHard(eased[10]) || eased.drop(10).take(7).any { Plan.isHard(it) })
+    }
 }

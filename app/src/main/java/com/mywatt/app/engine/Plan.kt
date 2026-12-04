@@ -19,6 +19,15 @@ data class PlannedDay(
     val isRest: Boolean get() = sessionId == null
 }
 
+/** What the rider says they were doing during a gap, and how many days of Z2 it earns. */
+enum class GapReason(val label: String, val easeDays: Int) {
+    HOLIDAY("Holiday, no riding", 7),
+    OUTSIDE("Riding outside", 7),
+    OTHER_SPORT("Other sport or gym", 7),
+    ILL("Ill or injured", 10),
+    BUSY("Just busy", 7),
+}
+
 /**
  * The training plan, worked out from where the rider is starting and how much they ride.
  * Deterministic: the same inputs and start day always give the same days.
@@ -142,6 +151,16 @@ object Plan {
     fun offersBoost(region: Region, lastReps: List<RepResult>?, alreadyBoosted: Boolean): Boolean =
         region != Region.Test && region != Region.Endurance && !alreadyBoosted &&
             !lastReps.isNullOrEmpty() && lastReps.all { it.band == Band.GREEN && !it.gateTimedOut }
+
+    /** Days without a completed session before the app asks what happened. */
+    const val GAP_DAYS = 14
+
+    /**
+     * True if the rider should be asked about a gap: their last completed session was on
+     * [lastDay], at least [GAP_DAYS] before [today], and they have not yet answered for it.
+     */
+    fun asksAboutGap(lastDay: Long?, today: Long, answeredForDay: Long?): Boolean =
+        lastDay != null && today - lastDay >= GAP_DAYS && answeredForDay != lastDay
 
     /** True for anything harder than a Z2 ride; rest days are not sessions. */
     fun isHard(day: PlannedDay): Boolean = day.sessionId != null && day.sessionId != Z2

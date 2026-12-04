@@ -2,6 +2,7 @@ package com.mywatt.app.data
 
 import android.content.Context
 import androidx.core.content.edit
+import com.mywatt.app.engine.GapReason
 import com.mywatt.app.engine.Plan
 import java.util.TimeZone
 
@@ -31,9 +32,31 @@ class TrainingState(context: Context) {
 
     fun takeBoost(sessionId: String, ftpWatts: Int) = prefs.edit { putInt(KEY_BOOST + sessionId, ftpWatts) }
 
+    /** The last-session day the gap question was answered for, so it is asked once per gap. */
+    val gapAnsweredForDay: Long?
+        get() = if (prefs.contains(KEY_GAP_FOR)) prefs.getLong(KEY_GAP_FOR, 0) else null
+
+    val gapReason: GapReason? get() = GapReason.entries.firstOrNull { it.name == prefs.getString(KEY_GAP_REASON, null) }
+
+    /** Hard sessions from [easeFromDay] up to (not including) [easeUntilDay] ride as Z2. */
+    val easeFromDay: Long get() = prefs.getLong(KEY_EASE_FROM, 0)
+    val easeUntilDay: Long get() = prefs.getLong(KEY_EASE_UNTIL, 0)
+
+    /** Stores the answer for the gap after [lastDay] and eases the next days from [today]. */
+    fun answerGap(reason: GapReason, lastDay: Long, today: Long) = prefs.edit {
+        putString(KEY_GAP_REASON, reason.name)
+        putLong(KEY_GAP_FOR, lastDay)
+        putLong(KEY_EASE_FROM, today)
+        putLong(KEY_EASE_UNTIL, today + reason.easeDays)
+    }
+
     companion object {
         private const val PREFS_NAME = "mywatt_training"
         private const val KEY_START = "plan_start_day"
         private const val KEY_BOOST = "boost_"
+        private const val KEY_GAP_FOR = "gap_answered_for_day"
+        private const val KEY_GAP_REASON = "gap_reason"
+        private const val KEY_EASE_FROM = "ease_from_day"
+        private const val KEY_EASE_UNTIL = "ease_until_day"
     }
 }

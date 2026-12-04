@@ -52,8 +52,36 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <!-- After 14 days without a completed session: one question, then gone. -->
+            <LinearLayout
+                android:id="@+id/gapCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="20dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/gapText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="@color/text_primary"
+                    android:textSize="20sp"
+                    tools:text="Last session was 20 Nov — what've you been up to?" />
+
+                <LinearLayout
+                    android:id="@+id/gapAnswers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
             <!-- Today's session, or the rest-day line. -->
             <LinearLayout
+                android:id="@+id/todayCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
