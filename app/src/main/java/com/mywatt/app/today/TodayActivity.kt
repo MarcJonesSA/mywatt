@@ -23,6 +23,7 @@ import com.mywatt.app.engine.GapReason
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlannedDay
+import com.mywatt.app.engine.Progression
 import com.mywatt.app.engine.RepResult
 import com.mywatt.app.history.HistoryActivity
 import com.mywatt.app.library.LibraryActivity
@@ -40,7 +41,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.math.roundToInt
 
 /**
  * Home: today's planned session with Start, this week as a strip of seven days (done,
@@ -92,7 +92,7 @@ class TodayActivity : AppCompatActivity() {
     private fun render() {
         val today = localEpochDay(System.currentTimeMillis())
         val start = training.planStartDay(today)
-        val weekStart = start + (today - start) / 7 * 7
+        val weekStart = weekStart(today)
         val planned = Plan.generate(profile.entryProfile, profile.weeklyHours, start, ((weekStart - start) / 7 + 1).toInt())
         val week = Plan.easeBack(planned, training.easeFromDay, training.easeUntilDay).filter { it.epochDay >= weekStart }
         binding.dateText.text = format(today, "EEEE d MMMM")
@@ -131,7 +131,8 @@ class TodayActivity : AppCompatActivity() {
             return
         }
         binding.nameText.text = session.name
-        val size = training.chosenSize(day.epochDay)?.takeIf { it <= session.maxSize } ?: day.size
+        val planned = minOf(day.size + training.sizeStep(session.id), session.maxSize)
+        val size = training.chosenSize(day.epochDay)?.takeIf { it <= session.maxSize } ?: planned
         val meta = getString(R.string.today_meta, Library.sizeLabel(size), session.minutes(size, settings.ftpWatts), session.region.label)
         binding.sizeChips.isVisible = true
         binding.sizeChips.showSizeChips(session, size) { picked ->
@@ -140,16 +141,35 @@ class TodayActivity : AppCompatActivity() {
         }
         val boost = training.boostPercent(session.id, settings.ftpWatts)
         binding.metaText.text = if (boost > 0) getString(R.string.today_boosted, meta, boost) else meta
-        if (Plan.offersBoost(session.region, lastReps, alreadyBoosted = boost > 0)) {
-            binding.boostButton.text = getString(R.string.today_boost_offer, Plan.BOOST_PERCENT)
-            binding.boostButton.isVisible = true
-            binding.boostButton.setOnClickListener {
-                training.takeBoost(session.id, settings.ftpWatts)
-                renderCard(day, done, lastReps)
+        val weekStart = weekStart(day.epochDay)
+        val progressedThisWeek = training.progressedOnDay?.let { it in weekStart until weekStart + 7 } == true
+        when (Plan.progression(session.region, lastReps, size, session.maxSize, boost > 0, progressedThisWeek)) {
+            Progression.SIZE -> offer(getString(R.string.today_size_offer, Library.sizeLabel(Plan.SIZE_STEP))) {
+                training.takeSizeStep(session.id, day.epochDay)
             }
+            Progression.TARGET -> offer(getString(R.string.today_boost_offer, Plan.BOOST_PERCENT)) {
+                training.takeBoost(session.id, settings.ftpWatts, day.epochDay)
+            }
+            null -> Unit
         }
         binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
         binding.startButton.setOnClickListener { start(session.id, size) }
+    }
+
+    /** Shows the one-tap progression offer; tapping it takes the step and redraws the card. */
+    private fun offer(text: String, take: () -> Unit) {
+        binding.boostButton.text = text
+        binding.boostButton.isVisible = true
+        binding.boostButton.setOnClickListener {
+            take()
+            render()
+        }
+    }
+
+    /** The first day of the plan week [epochDay] is in. */
+    private fun weekStart(epochDay: Long): Long {
+        val start = training.planStartDay(epochDay)
+        return start + (epochDay - start) / 7 * 7
     }
 
     /** "Last session was 20 Nov — what've you been up to?" and one tap per answer. */

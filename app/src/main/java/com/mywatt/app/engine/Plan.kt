@@ -21,6 +21,9 @@ data class PlannedDay(
     val isRest: Boolean get() = sessionId == null
 }
 
+/** The two progression dials: one more half set, or targets up 5%. */
+enum class Progression { SIZE, TARGET }
+
 /** What the rider says they were doing during a gap, and how many days of Z2 it earns. */
 enum class GapReason(val label: String, val easeDays: Int) {
     HOLIDAY("Holiday, no riding", 7),
@@ -155,17 +158,38 @@ object Plan {
         Week("Re-entry", w, weeks, hard)
     }
 
-    /** The one step progression offers: rep targets up by this share, never more. */
+    /** The target dial: rep targets up by this share, once per FTP. */
     const val BOOST_PERCENT = 5
 
+    /** The size dial: one step up. */
+    const val SIZE_STEP = 0.5
+
+    /** Size is offered before targets until a session is ridden at this size. */
+    const val SIZE_BEFORE_TARGET_UNTIL = 2.0
+
     /**
-     * True if a session in [region] should be offered +[BOOST_PERCENT]% today: the last
-     * time it was ridden to the end ([lastReps]) every rep was green and no HR gate timed
-     * out, and it is not already boosted. Tests and endurance rides never are.
+     * The one progression to offer on a session in [region] planned at [size], or null.
+     * Only after its last ride to the end ([lastReps]) was all green with no HR gate timed
+     * out, and not in a week that has already had one ([progressedThisWeek]). Size first
+     * while under [SIZE_BEFORE_TARGET_UNTIL] and the session's [maxSize] allows, then
+     * target, once ([boosted]). Tests and endurance rides never progress.
      */
-    fun offersBoost(region: Region, lastReps: List<RepResult>?, alreadyBoosted: Boolean): Boolean =
-        region != Region.Test && region != Region.Endurance && !alreadyBoosted &&
-            !lastReps.isNullOrEmpty() && lastReps.all { it.band == Band.GREEN && !it.gateTimedOut }
+    fun progression(
+        region: Region,
+        lastReps: List<RepResult>?,
+        size: Double,
+        maxSize: Double,
+        boosted: Boolean,
+        progressedThisWeek: Boolean,
+    ): Progression? {
+        if (region == Region.Test || region == Region.Endurance || progressedThisWeek) return null
+        if (lastReps.isNullOrEmpty() || !lastReps.all { it.band == Band.GREEN && !it.gateTimedOut }) return null
+        return when {
+            size < SIZE_BEFORE_TARGET_UNTIL && size + SIZE_STEP <= maxSize -> Progression.SIZE
+            !boosted -> Progression.TARGET
+            else -> null
+        }
+    }
 
     /** Days without a completed session before the app asks what happened. */
     const val GAP_DAYS = 14

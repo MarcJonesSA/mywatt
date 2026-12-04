@@ -193,5 +193,6 @@
     <string name="today_library">Library</string>
     <string name="today_gap">Last session was %1$s — what\'ve you been up to?</string>
     <string name="today_boost_offer">+%1$d%% today?</string>
+    <string name="today_size_offer">+%1$s today?</string>
     <string name="today_boosted">%1$s · +%2$d%%</string>
 </resources>

@@ -3,6 +3,7 @@ package com.mywatt.app.library
 import android.os.Bundle
 import android.widget.LinearLayout
 import com.mywatt.app.data.RiderProfile
+import com.mywatt.app.data.TrainingState
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.ui.showSizeChips
 import android.widget.TextView
@@ -88,7 +89,10 @@ class LibraryActivity : AppCompatActivity() {
             return
         }
         val ftp = settings.ftpWatts
-        var size = Plan.defaultSize(RiderProfile(this).weeklyHours, session.id)
+        var size = minOf(
+            Plan.defaultSize(RiderProfile(this).weeklyHours, session.id) + TrainingState(this).sizeStep(session.id),
+            session.maxSize,
+        )
         fun message(built: com.mywatt.app.engine.Session) = buildString {
             append(session.oneLineWhy)
             append("\n\n")

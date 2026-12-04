@@ -30,7 +30,21 @@ class TrainingState(context: Context) {
     fun boostPercent(sessionId: String, ftpWatts: Int): Int =
         if (prefs.getInt(KEY_BOOST + sessionId, -1) == ftpWatts) Plan.BOOST_PERCENT else 0
 
-    fun takeBoost(sessionId: String, ftpWatts: Int) = prefs.edit { putInt(KEY_BOOST + sessionId, ftpWatts) }
+    fun takeBoost(sessionId: String, ftpWatts: Int, today: Long) = prefs.edit {
+        putInt(KEY_BOOST + sessionId, ftpWatts)
+        putLong(KEY_PROGRESSED_ON, today)
+    }
+
+    /** Half sets [sessionId] has gained by progression, as a size to add to the plan's. */
+    fun sizeStep(sessionId: String): Double = prefs.getFloat(KEY_SIZE_STEP + sessionId, 0f).toDouble()
+
+    fun takeSizeStep(sessionId: String, today: Long) = prefs.edit {
+        putFloat(KEY_SIZE_STEP + sessionId, (sizeStep(sessionId) + Plan.SIZE_STEP).toFloat())
+        putLong(KEY_PROGRESSED_ON, today)
+    }
+
+    /** The day a progression was last taken, so a week gets at most one. */
+    val progressedOnDay: Long? get() = if (prefs.contains(KEY_PROGRESSED_ON)) prefs.getLong(KEY_PROGRESSED_ON, 0) else null
 
     /** The size the rider chose for [epochDay], or null to ride the plan's. */
     fun chosenSize(epochDay: Long): Double? =
@@ -59,6 +73,8 @@ class TrainingState(context: Context) {
         private const val KEY_START = "plan_start_day"
         private const val KEY_BOOST = "boost_"
         private const val KEY_SIZE = "size_"
+        private const val KEY_SIZE_STEP = "size_step_"
+        private const val KEY_PROGRESSED_ON = "progressed_on_day"
         private const val KEY_GAP_FOR = "gap_answered_for_day"
         private const val KEY_GAP_REASON = "gap_reason"
         private const val KEY_EASE_FROM = "ease_from_day"

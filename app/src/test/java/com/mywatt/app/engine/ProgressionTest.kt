@@ -1,8 +1,7 @@
 package com.mywatt.app.engine
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ProgressionTest {
@@ -15,38 +14,51 @@ class ProgressionTest {
 
     private val green = listOf(rep(220), rep(221), rep(219))
 
+    private fun offer(
+        lastReps: List<RepResult>?,
+        region: Region = Region.VO2max,
+        size: Double = 1.0,
+        maxSize: Double = 2.5,
+        boosted: Boolean = false,
+        progressedThisWeek: Boolean = false,
+    ) = Plan.progression(region, lastReps, size, maxSize, boosted, progressedThisWeek)
+
     @Test
-    fun `all green and no timeout offers the boost`() {
-        assertTrue(Plan.offersBoost(Region.VO2max, green, alreadyBoosted = false))
+    fun `all green under 2x offers half a set more`() {
+        assertEquals(Progression.SIZE, offer(green, size = 1.0))
+        assertEquals(Progression.SIZE, offer(green, size = 1.5))
     }
 
     @Test
-    fun `a red rep never offers`() {
-        assertFalse(Plan.offersBoost(Region.VO2max, green + rep(150), alreadyBoosted = false))
+    fun `from 2x, or at the session maximum, it offers the target instead`() {
+        assertEquals(Progression.TARGET, offer(green, size = 2.0))
+        assertEquals(Progression.TARGET, offer(green, size = 1.0, maxSize = 1.0))
+        assertNull(offer(green, size = 2.0, boosted = true))
     }
 
     @Test
-    fun `an amber rep or a rep without power does not offer`() {
-        assertFalse(Plan.offersBoost(Region.VO2max, green + rep(205), alreadyBoosted = false))
-        assertFalse(Plan.offersBoost(Region.VO2max, green + rep(null), alreadyBoosted = false))
+    fun `never twice in a week`() {
+        assertNull(offer(green, progressedThisWeek = true))
+    }
+
+    @Test
+    fun `a red, amber or powerless rep never offers`() {
+        assertNull(offer(green + rep(150)))
+        assertNull(offer(green + rep(205)))
+        assertNull(offer(green + rep(null)))
     }
 
     @Test
     fun `a timed-out gate never offers`() {
-        assertFalse(Plan.offersBoost(Region.VO2max, listOf(rep(220), rep(220, timedOut = true)), alreadyBoosted = false))
-    }
-
-    @Test
-    fun `never more than one step of 5 percent`() {
-        assertFalse(Plan.offersBoost(Region.VO2max, green, alreadyBoosted = true))
+        assertNull(offer(listOf(rep(220), rep(220, timedOut = true))))
     }
 
     @Test
     fun `never ridden, tests and endurance rides do not offer`() {
-        assertFalse(Plan.offersBoost(Region.VO2max, null, alreadyBoosted = false))
-        assertFalse(Plan.offersBoost(Region.VO2max, emptyList(), alreadyBoosted = false))
-        assertFalse(Plan.offersBoost(Region.Test, green, alreadyBoosted = false))
-        assertFalse(Plan.offersBoost(Region.Endurance, green, alreadyBoosted = false))
+        assertNull(offer(null))
+        assertNull(offer(emptyList()))
+        assertNull(offer(green, region = Region.Test))
+        assertNull(offer(green, region = Region.Endurance))
     }
 
     @Test
