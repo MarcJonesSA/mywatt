@@ -194,5 +194,13 @@
     <string name="today_gap">Last session was %1$s — what\'ve you been up to?</string>
     <string name="today_boost_offer">+%1$d%% today?</string>
     <string name="today_size_offer">+%1$s today?</string>
+    <string name="notification_channel">Training session</string>
+    <string name="notification_left">%1$s left</string>
+    <string name="notification_recovering">Recovering %1$s</string>
+    <string name="resume_title">%1$s stopped unexpectedly</string>
+    <string name="resume_message">%1$d reps were done. Resume from where it stopped, or save what was done?</string>
+    <string name="resume_resume">Resume</string>
+    <string name="resume_save">Save</string>
+    <string name="save_failed">Couldn\'t save session — kept on screen</string>
     <string name="today_boosted">%1$s · +%2$d%%</string>
 </resources>

@@ -21,6 +21,13 @@
         android:name="android.permission.ACCESS_FINE_LOCATION"
         android:maxSdkVersion="30" />
 
+    <!-- The training session runs in a foreground service with a notification, kept awake
+         with the screen off. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <uses-feature
         android:name="android.hardware.bluetooth_le"
         android:required="true" />
@@ -88,6 +95,11 @@
             android:exported="false"
             android:parentActivityName=".history.HistoryActivity"
             android:theme="@style/Theme.MyWatt" />
+
+        <service
+            android:name=".session.SessionService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
 
         <!-- Lets the share sheet read ride log CSVs out of app-private storage. -->
         <provider

@@ -1,6 +1,9 @@
 package com.mywatt.app.session
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.WindowManager
@@ -67,6 +70,12 @@ class SessionActivity : AppCompatActivity() {
         setContentView(binding.root)
         binding.root.padForSystemBars()
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // The session's notification (block, time left, Pause and End) needs this on Android 13+.
+        if (savedInstanceState == null && Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 0)
+        }
 
         if (dialMode) {
             binding.revCounter.setFtp(controller.session.ftpWatts ?: RiderSettings(this).ftpWatts)

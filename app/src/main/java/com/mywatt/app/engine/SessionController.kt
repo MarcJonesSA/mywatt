@@ -12,10 +12,18 @@ import kotlinx.coroutines.flow.asStateFlow
  * freezes every block where it stands rather than letting the ride clock run on. [tick]
  * once a second from the ride loop; a tick while paused or after the session has ended
  * does nothing.
+ *
+ * A session resumed after the app died starts at [startBlock] (from that block's start)
+ * with the reps and raw watts saved before it died.
  */
-class SessionController(val session: Session) {
+class SessionController(
+    val session: Session,
+    startBlock: Int = 0,
+    priorReps: List<RepResult> = emptyList(),
+    priorRawWatts: List<Int?> = emptyList(),
+) {
 
-    private val runner = SessionRunner(session)
+    private val runner = SessionRunner(session, startBlock, priorReps)
 
     /** The live session state; see [SessionRunner.state]. */
     val state: StateFlow<SessionState> get() = runner.state
@@ -31,7 +39,10 @@ class SessionController(val session: Session) {
     private var nextSecond = 0L
 
     /** Raw watts for every second ridden (paused seconds left out), for the power curve. */
-    private val rawSeries = ArrayList<Int?>()
+    private val rawSeries = ArrayList(priorRawWatts)
+
+    /** A copy of [rawSeries], for a checkpoint. */
+    val rawWatts: List<Int?> get() = rawSeries.toList()
 
     val ended: Boolean get() = _result.value != null
 

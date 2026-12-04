@@ -58,14 +58,16 @@ object ActiveSession {
     /** Cues silenced from the session screen; for this session only. */
     val muted = MutableStateFlow(false)
 
-    fun start(session: Session): SessionController {
-        val controller = SessionController(session)
+    /** Makes [controller] the session under way; [startedAtMs] is earlier for one resumed after a crash. */
+    fun start(controller: SessionController, startedAtMs: Long = System.currentTimeMillis()): SessionController {
         ftpOfferAnswered = false
         muted.value = false
-        startedAtMs = System.currentTimeMillis()
+        this.startedAtMs = startedAtMs
         _controller.value = controller
         return controller
     }
+
+    fun start(session: Session): SessionController = start(SessionController(session))
 
     fun clear() {
         _controller.value = null

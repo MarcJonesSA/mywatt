@@ -211,6 +211,9 @@ data class Session(
     val ftpWatts: Int? = null,
     val screenMode: ScreenMode = ScreenMode.NumberFirst,
     val ftpTest: FtpTest? = null,
+    /** The size and progression boost it was built with, so it can be built again to resume. */
+    val size: Double = 1.0,
+    val boostPercent: Int = 0,
 ) {
 
     init {

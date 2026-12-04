@@ -10,6 +10,7 @@ import com.mywatt.app.bluetooth.HeartRateMeasurement
 import com.mywatt.app.bluetooth.HeartRateState
 import com.mywatt.app.data.PowerSmoother
 import com.mywatt.app.data.RideLog
+import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.audio.CueSpeaker
@@ -167,6 +168,7 @@ class Ride private constructor(context: Context) {
                 scope.launch(Dispatchers.IO) {
                     runCatching {
                         HistoryDatabase.get(appContext).dao().insert(result, startedAt, System.currentTimeMillis())
+                        SessionCheckpoint.clear(appContext)
                     }.onFailure { Log.e(TAG, "Could not save session result", it) }
                 }
             }

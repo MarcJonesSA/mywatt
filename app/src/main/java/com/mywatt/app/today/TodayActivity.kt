@@ -13,7 +13,11 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.mywatt.app.MainActivity
 import com.mywatt.app.R
+import android.widget.Toast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mywatt.app.data.RiderProfile
+import com.mywatt.app.data.SessionCheckpoint
+import com.mywatt.app.session.ActiveSession
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.data.TrainingState
 import com.mywatt.app.data.history.HistoryDatabase
@@ -75,6 +79,36 @@ class TodayActivity : AppCompatActivity() {
         if (savedInstanceState == null && !profile.entryQuestionsDone) {
             startActivity(Intent(this, OnboardingActivity::class.java))
         }
+        if (savedInstanceState == null && !ActiveSession.isRunning) offerResume()
+    }
+
+    /**
+     * A checkpoint with no session running means the app died mid-session: offer to resume
+     * it from the block it was in, or to save what was done as ended early.
+     */
+    private fun offerResume() {
+        val checkpoint = SessionCheckpoint.read(this) ?: return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.resume_title, checkpoint.sessionName))
+            .setMessage(getString(R.string.resume_message, checkpoint.reps.size))
+            .setCancelable(false)
+            .setNegativeButton(R.string.resume_save) { _, _ ->
+                lifecycleScope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        runCatching {
+                            HistoryDatabase.get(this@TodayActivity).dao()
+                                .insert(checkpoint.result(), checkpoint.startedAtMs, System.currentTimeMillis())
+                            SessionCheckpoint.clear(this@TodayActivity)
+                        }.isSuccess
+                    }
+                    if (!saved) Toast.makeText(this@TodayActivity, R.string.save_failed, Toast.LENGTH_LONG).show()
+                    render()
+                }
+            }
+            .setPositiveButton(R.string.resume_resume) { _, _ ->
+                MainActivity.startSession(this, checkpoint.sessionId, checkpoint.size, resume = true)
+            }
+            .show()
     }
 
     override fun onResume() {
@@ -84,8 +118,9 @@ class TodayActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        // Only leaving the app from home ends the ride; rotating does not.
-        if (isFinishing && !isChangingConfigurations) Ride.release()
+        // Only leaving the app from home ends the ride; rotating does not, and nor does
+        // leaving with a session under way (its service holds the ride until it ends).
+        if (isFinishing && !isChangingConfigurations && !ActiveSession.isRunning) Ride.release()
         super.onDestroy()
     }
 

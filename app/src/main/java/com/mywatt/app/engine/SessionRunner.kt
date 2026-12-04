@@ -224,17 +224,29 @@ private fun Block.easyTarget(secondsIn: Int): Int? = when (this) {
  * The ramp: see [Ramp]. Each step ridden in full is added to the reps; the step under way
  * when it fails is dropped.
  */
-class SessionRunner(val session: Session) {
+class SessionRunner(
+    val session: Session,
+    /** Resuming: the block to start in (from its beginning) and the reps already done. */
+    private val startBlock: Int = 0,
+    priorReps: List<RepResult> = emptyList(),
+) {
 
-    private val _state = MutableStateFlow(SessionState.ready(session))
+    private val _state = MutableStateFlow(SessionState.ready(session).copy(reps = priorReps))
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
     private var started = false
     private var finished = false
-    private var blockIndex = 0
+    private var blockIndex = startBlock
     private var blockStartSeconds = 0L
 
-    private val reps = ArrayList<RepResult>()
+    private val reps = ArrayList(priorReps).apply {
+        // Resuming in a recovery runs it again from its start, so its rep's readings start over.
+        if (session.blocks.getOrNull(startBlock) is Recovery && isNotEmpty()) {
+            this[lastIndex] = last().copy(
+                hrAt60 = null, hrr60 = null, minuteDrops = emptyList(), recoverySeconds = null, gateTimedOut = false,
+            )
+        }
+    }
 
     // Rep (or ramp step) in progress. repTicks counts every second; the power sum only
     // the seconds that had a reading.
@@ -286,7 +298,7 @@ class SessionRunner(val session: Session) {
         if (finished) return
         if (!started) {
             started = true
-            enterBlock(0, elapsedSeconds)
+            enterBlock(startBlock, elapsedSeconds)
         }
 
         val watts = smoothedWatts

@@ -124,7 +124,7 @@ data class LibrarySession(
                 is RampStep -> Ramp(step.startWatts, step.stepWatts, step.stepSeconds)
             }
         }
-        return Session(name, built, setting, id, ftpWatts, screenMode, ftpTest)
+        return Session(name, built, setting, id, ftpWatts, screenMode, ftpTest, size, boostPercent)
     }
 
     /**

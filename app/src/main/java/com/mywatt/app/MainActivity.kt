@@ -38,6 +38,8 @@ import com.mywatt.app.engine.HeartRateRecovery
 import com.mywatt.app.ride.Ride
 import com.mywatt.app.session.ActiveSession
 import com.mywatt.app.session.SessionActivity
+import com.mywatt.app.session.SessionService
+import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
 import com.mywatt.app.history.HistoryActivity
@@ -506,11 +508,20 @@ class MainActivity : AppCompatActivity() {
     private fun startRequestedSession(intent: Intent?) {
         val id = intent?.getStringExtra(EXTRA_START_SESSION) ?: return
         intent.removeExtra(EXTRA_START_SESSION)
+        val resume = intent.getBooleanExtra(EXTRA_RESUME, false)
+        intent.removeExtra(EXTRA_RESUME)
         if (!ActiveSession.isRunning) {
-            val session = Library.byId(id) ?: return
-            val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
-            val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).coerceAtMost(session.maxSize)
-            ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting, boost, size))
+            val checkpoint = if (resume) SessionCheckpoint.read(this) else null
+            val resumed = checkpoint?.resume()
+            if (checkpoint != null && resumed != null) {
+                ActiveSession.start(resumed, checkpoint.startedAtMs)
+            } else {
+                val session = Library.byId(id) ?: return
+                val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
+                val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).coerceAtMost(session.maxSize)
+                ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting, boost, size))
+            }
+            SessionService.start(this)
         }
         startActivity(Intent(this, SessionActivity::class.java))
     }
@@ -541,17 +552,19 @@ class MainActivity : AppCompatActivity() {
         /** A [Library] session id to start as soon as this screen is up. */
         const val EXTRA_START_SESSION = "start_session"
         private const val EXTRA_SIZE = "size"
+        private const val EXTRA_RESUME = "resume"
 
         /**
          * Starts [sessionId] from this screen, which owns the ride the session runs on:
          * brought back to the top if it is already open, created (and the bike reconnected)
          * if not.
          */
-        fun startSession(context: Context, sessionId: String, size: Double) {
+        fun startSession(context: Context, sessionId: String, size: Double, resume: Boolean = false) {
             context.startActivity(
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_START_SESSION, sessionId)
                     .putExtra(EXTRA_SIZE, size)
+                    .putExtra(EXTRA_RESUME, resume)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             )
         }
