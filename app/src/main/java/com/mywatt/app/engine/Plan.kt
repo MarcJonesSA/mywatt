@@ -131,6 +131,18 @@ object Plan {
         Week("Re-entry", w, weeks, hard)
     }
 
+    /** The one step progression offers: rep targets up by this share, never more. */
+    const val BOOST_PERCENT = 5
+
+    /**
+     * True if a session in [region] should be offered +[BOOST_PERCENT]% today: the last
+     * time it was ridden to the end ([lastReps]) every rep was green and no HR gate timed
+     * out, and it is not already boosted. Tests and endurance rides never are.
+     */
+    fun offersBoost(region: Region, lastReps: List<RepResult>?, alreadyBoosted: Boolean): Boolean =
+        region != Region.Test && region != Region.Endurance && !alreadyBoosted &&
+            !lastReps.isNullOrEmpty() && lastReps.all { it.band == Band.GREEN && !it.gateTimedOut }
+
     /** True for anything harder than a Z2 ride; rest days are not sessions. */
     fun isHard(day: PlannedDay): Boolean = day.sessionId != null && day.sessionId != Z2
 

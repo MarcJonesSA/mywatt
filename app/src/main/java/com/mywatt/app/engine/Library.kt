@@ -60,14 +60,17 @@ data class LibrarySession(
             else -> null
         }
 
-    /** The session at [ftpWatts], its gated recoveries using [setting]. */
-    fun build(ftpWatts: Int, setting: RecoverySetting = RecoverySetting.DEFAULT): Session {
+    /**
+     * The session at [ftpWatts], its gated recoveries using [setting], with rep targets
+     * raised by [boostPercent] (progression; warm-up, recoveries and cool-down stay put).
+     */
+    fun build(ftpWatts: Int, setting: RecoverySetting = RecoverySetting.DEFAULT, boostPercent: Int = 0): Session {
         fun w(percent: Int) = watts(percent, ftpWatts)
         val built = blocks.map { step ->
             when (step) {
                 is WarmUpStep -> WarmUp(step.seconds, w(step.fromPercent), w(step.toPercent))
                 is CoolDownStep -> CoolDown(step.seconds, w(step.percent))
-                is RepStep -> Rep(step.seconds, w(step.percent), step.cadenceRpm, step.bestWindowSeconds, step.kind, step.set)
+                is RepStep -> Rep(step.seconds, watts(step.percent * (100 + boostPercent) / 100.0, ftpWatts), step.cadenceRpm, step.bestWindowSeconds, step.kind, step.set)
                 is EasyStep -> Easy(step.seconds, w(step.percent))
                 GatedStep -> Recovery(HrGate(setting, leadInSeconds = HrGate.DEFAULT_LEAD_IN_SECONDS))
                 is RampStep -> Ramp(step.startWatts, step.stepWatts, step.stepSeconds)
@@ -98,7 +101,7 @@ data class LibrarySession(
 
     companion object {
         /** [percent] of [ftpWatts], to the nearest watt. */
-        fun watts(percent: Int, ftpWatts: Int): Int = (percent * ftpWatts / 100.0).roundToInt()
+        fun watts(percent: Number, ftpWatts: Int): Int = (percent.toDouble() * ftpWatts / 100.0).roundToInt()
     }
 }
 

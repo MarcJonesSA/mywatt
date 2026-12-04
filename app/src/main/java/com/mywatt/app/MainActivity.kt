@@ -43,6 +43,7 @@ import com.mywatt.app.session.SessionActivity
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
 import com.mywatt.app.history.HistoryActivity
+import com.mywatt.app.data.TrainingState
 import com.mywatt.app.engine.Library
 import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.ui.shareLatestLogs
@@ -515,7 +516,8 @@ class MainActivity : AppCompatActivity() {
         intent.removeExtra(EXTRA_START_SESSION)
         if (!ActiveSession.isRunning) {
             val session = Library.byId(id) ?: return
-            ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting))
+            val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
+            ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting, boost))
         }
         startActivity(Intent(this, SessionActivity::class.java))
     }

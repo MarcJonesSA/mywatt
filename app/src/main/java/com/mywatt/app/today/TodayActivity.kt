@@ -22,6 +22,7 @@ import com.mywatt.app.databinding.ActivityTodayBinding
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlannedDay
+import com.mywatt.app.engine.RepResult
 import com.mywatt.app.history.HistoryActivity
 import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.profile.OnboardingActivity
@@ -91,29 +92,45 @@ class TodayActivity : AppCompatActivity() {
         val days = Plan.generate(profile.entryProfile, profile.weeklyHours, start, ((weekStart - start) / 7 + 1).toInt())
         val week = days.filter { it.epochDay >= weekStart }
         binding.dateText.text = format(today, "EEEE d MMMM")
+        val day = week.first { it.epochDay == today }
         lifecycleScope.launch {
-            val doneDays = withContext(Dispatchers.IO) {
-                runCatching { HistoryDatabase.get(this@TodayActivity).dao().completedStartTimes() }.getOrDefault(emptyList())
-            }.map { localEpochDay(it) }.toSet()
-            renderCard(week.first { it.epochDay == today }, today in doneDays)
+            val (doneDays, lastReps) = withContext(Dispatchers.IO) {
+                runCatching {
+                    val dao = HistoryDatabase.get(this@TodayActivity).dao()
+                    val last = day.sessionId?.let { dao.lastCompleted(it) }?.let { dao.sessionWithReps(it.id) }
+                    dao.completedStartTimes().map { localEpochDay(it) }.toSet() to last?.repResults
+                }.getOrDefault(emptySet<Long>() to null)
+            }
+            renderCard(day, today in doneDays, lastReps)
             renderStrip(week, today, doneDays)
         }
     }
 
-    private fun renderCard(day: PlannedDay, done: Boolean) {
+    private fun renderCard(day: PlannedDay, done: Boolean, lastReps: List<RepResult>?) {
         binding.blockText.text = getString(R.string.today_block, day.blockName, day.weekInBlock, day.blockWeeks)
         val session = day.sessionId?.let { Library.byId(it) }
         binding.metaText.isVisible = session != null
         binding.whyText.isVisible = session != null
         binding.startButton.isVisible = session != null
         binding.doneText.isVisible = done
+        binding.boostButton.isVisible = false
         if (session == null) {
             binding.nameText.setText(R.string.today_rest)
             return
         }
         binding.nameText.text = session.name
         val minutes = (session.nominalSeconds(settings.ftpWatts) / 60.0).roundToInt()
-        binding.metaText.text = getString(R.string.today_meta, session.region.label, minutes)
+        val meta = getString(R.string.today_meta, session.region.label, minutes)
+        val boost = training.boostPercent(session.id, settings.ftpWatts)
+        binding.metaText.text = if (boost > 0) getString(R.string.today_boosted, meta, boost) else meta
+        if (Plan.offersBoost(session.region, lastReps, alreadyBoosted = boost > 0)) {
+            binding.boostButton.text = getString(R.string.today_boost_offer, Plan.BOOST_PERCENT)
+            binding.boostButton.isVisible = true
+            binding.boostButton.setOnClickListener {
+                training.takeBoost(session.id, settings.ftpWatts)
+                renderCard(day, done, lastReps)
+            }
+        }
         binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
         binding.startButton.setOnClickListener { start(session.id) }
     }

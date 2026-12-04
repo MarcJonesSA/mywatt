@@ -36,6 +36,10 @@ abstract class HistoryDao {
     @Query("SELECT startedAtMs FROM session_results WHERE completed = 1")
     abstract suspend fun completedStartTimes(): List<Long>
 
+    /** The latest time [sessionId] was ridden to the end, or null if never. */
+    @Query("SELECT * FROM session_results WHERE sessionId = :sessionId AND completed = 1 ORDER BY startedAtMs DESC, id DESC LIMIT 1")
+    abstract suspend fun lastCompleted(sessionId: String): SessionRecord?
+
     /** The highest HR recorded in any saved session (a rep's peak); null if none has HR. */
     @Query("SELECT MAX(peakHr) FROM rep_results")
     abstract suspend fun highestHr(): Int?

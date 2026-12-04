@@ -108,6 +108,20 @@
                     android:visibility="gone"
                     tools:visibility="visible" />
 
+                <!-- Progression: one tap to raise today's rep targets by 5%. -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/boostButton"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:textColor="@color/text_primary"
+                    android:visibility="gone"
+                    app:backgroundTint="@color/surface_variant"
+                    app:cornerRadius="16dp"
+                    tools:text="+5% today?"
+                    tools:visibility="visible" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/startButton"
                     android:layout_width="match_parent"
