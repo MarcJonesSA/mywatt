@@ -19,8 +19,8 @@ class LibraryTest {
         assertEquals(
             listOf(
                 "three-by-one", "ronnestad-30-15", "vo2-5x5", "vo2-3x3", "piano-fingers", "lead-weight",
-                "stepdown", "threshold-5x8", "sweet-spot-3x10", "tempo-3x10", "low-cadence-force",
-                "neuro-sprints", "tabata", "z2-45", "test-ramp", "test-20",
+                "stepdown", "threshold-5x8", "sweet-spot-3x10", "over-unders", "tempo-3x10", "low-cadence-force",
+                "neuro-sprints", "tabata", "z2-45", "cadence-drills", "test-ramp", "test-20",
             ),
             Library.sessions.map { it.id },
         )
@@ -44,11 +44,13 @@ class LibraryTest {
             "stepdown" to (Region.VO2max to ScreenMode.NumberFirst),
             "threshold-5x8" to (Region.Threshold to ScreenMode.Dial),
             "sweet-spot-3x10" to (Region.Threshold to ScreenMode.Dial),
+            "over-unders" to (Region.Threshold to ScreenMode.Dial),
             "tempo-3x10" to (Region.Threshold to ScreenMode.Dial),
             "low-cadence-force" to (Region.Threshold to ScreenMode.Dial),
             "neuro-sprints" to (Region.Neuromuscular to ScreenMode.NumberFirst),
             "tabata" to (Region.Anaerobic to ScreenMode.NumberFirst),
             "z2-45" to (Region.Endurance to ScreenMode.Dial),
+            "cadence-drills" to (Region.Endurance to ScreenMode.Dial),
             "test-ramp" to (Region.Test to ScreenMode.NumberFirst),
             "test-20" to (Region.Test to ScreenMode.NumberFirst),
         )
@@ -71,11 +73,13 @@ class LibraryTest {
             "stepdown" to 300 + 3 * (3 * 60 + 120) + 180,
             "threshold-5x8" to 300 + 5 * 480 + 4 * 180 + 180,
             "sweet-spot-3x10" to 300 + 3 * 600 + 2 * 240 + 180,
+            "over-unders" to 300 + 3 * 3 * (120 + 60) + 2 * 240 + 180,
             "tempo-3x10" to 300 + 3 * 600 + 2 * 300 + 180,
             "low-cadence-force" to 300 + 3 * 480 + 2 * 240 + 180,
             "neuro-sprints" to 300 + 6 * 14 + 5 * 180 + 180,
             "tabata" to 300 + 8 * (20 + 10) + 180,
             "z2-45" to 300 + 45 * 60 + 180,
+            "cadence-drills" to 300 + 8 * 60 + 7 * 120 + 180,
             // FTP 200: ramp to ~267 W, so 100..260 W in full (9 steps) and half of 280 W.
             "test-ramp" to 300 + 9 * 60 + 30 + 180,
             "test-20" to 600 + 300 + 1200 + 300,

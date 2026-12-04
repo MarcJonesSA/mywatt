@@ -208,6 +208,14 @@ object Library {
         why: Solid threshold work that you can recover from by tomorrow.
         blocks: 3 x [rep 10m @90] between [easy 4m @55]
 
+        id: over-unders
+        name: Over-Unders
+        region: Threshold
+        minutes: 43
+        mode: Dial
+        why: Two minutes just under FTP, one just over, to teach your legs to clear the burn.
+        blocks: 3 x [3 x [rep 2m @95, rep 1m @105]] between [easy 4m @55]
+
         id: tempo-3x10
         name: Tempo 3×10
         region: Threshold
@@ -247,6 +255,14 @@ object Library {
         mode: Dial
         why: An easy aerobic ride that builds endurance without much fatigue.
         blocks: steady 45m @65
+
+        id: cadence-drills
+        name: Cadence Drills
+        region: Endurance
+        minutes: 30
+        mode: Dial
+        why: Easy-load spins at 100 rpm to make a quick, smooth pedal stroke feel normal again.
+        blocks: 8 x [rep 1m @65 cad 100] between [easy 2m @55]
 
         id: test-ramp
         name: TEST Ramp
