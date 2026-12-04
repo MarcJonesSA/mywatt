@@ -80,3 +80,23 @@ get wrong, and which the unit tests pin down:
 - Power is a **signed** 16-bit value; it goes negative when the flywheel drives the pedals.
 
 Cadence arrives in half-rpm units and speed in hundredths of a km/h.
+
+## Release builds
+
+`./gradlew bundleRelease` (Play upload) and `./gradlew assembleRelease` build version
+0.1.0 with minification off. They are signed when the signing file exists, and unsigned
+otherwise.
+
+The signing file lives outside the repo and must never be committed:
+`~/.mywatt/keystore.properties` (on Windows `C:\Users\<you>\.mywatt\keystore.properties`),
+or any path given as `-Pmywatt.keystoreProperties=<path>`. It holds four keys:
+
+```
+storeFile=C:/Users/<you>/.mywatt/mywatt-upload.jks
+storePassword=...
+keyAlias=mywatt-upload
+keyPassword=...
+```
+
+The outputs are `app/build/outputs/bundle/release/app-release.aab` and
+`app/build/outputs/apk/release/app-release.apk`.
