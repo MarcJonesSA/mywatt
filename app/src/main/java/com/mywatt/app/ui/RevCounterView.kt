@@ -94,12 +94,10 @@ class RevCounterView @JvmOverloads constructor(
     }
     private val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
-        textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif", Typeface.BOLD)
     }
     private val unitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_secondary)
-        textAlign = Paint.Align.CENTER
         typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
     }
     private val arcRect = RectF()
@@ -290,19 +288,18 @@ class RevCounterView @JvmOverloads constructor(
         canvas.drawCircle(centreX, centreY, hubRadius * 0.5f, hubInnerPaint)
     }
 
+    /** The watts number under the hub with a small "W" beside it, centred as a pair. */
     private fun drawReadout(canvas: Canvas, centreX: Float, centreY: Float, radius: Float) {
         valuePaint.textSize = radius * 0.40f
-        unitPaint.textSize = radius * 0.13f
+        unitPaint.textSize = radius * 0.15f
 
         val valueText = currentWatts?.toString() ?: NO_READING
-        val valueBaseline = centreY + radius * 0.34f
-        canvas.drawText(valueText, centreX, valueBaseline, valuePaint)
-        canvas.drawText(
-            wattsLabel,
-            centreX,
-            valueBaseline + unitPaint.textSize * 1.5f,
-            unitPaint,
-        )
+        val gap = radius * 0.04f
+        val valueWidth = valuePaint.measureText(valueText)
+        val left = centreX - (valueWidth + gap + unitPaint.measureText(wattsLabel)) / 2f
+        val baseline = centreY + radius * READOUT_BASELINE
+        canvas.drawText(valueText, left, baseline, valuePaint)
+        canvas.drawText(wattsLabel, left + valueWidth + gap, baseline, unitPaint)
     }
 
     private fun currentZone(): PowerZone = PowerZones.zoneFor(currentWatts ?: 0, ftp)
@@ -329,7 +326,10 @@ class RevCounterView @JvmOverloads constructor(
         private const val SWEEP_ANGLE = 180f
 
         private const val BAND_WIDTH_RATIO = 0.15f
-        private const val HEIGHT_TO_WIDTH_RATIO = 0.80f
+        private const val HEIGHT_TO_WIDTH_RATIO = 0.70f
+
+        /** Watts baseline below the hub, in radii; the number's top clears the hub. */
+        private const val READOUT_BASELINE = 0.38f
         private const val DIM_ALPHA = 60
         private const val MAX_TICKS = 8
         private const val NEEDLE_ANIMATION_MS = 350L

@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">MyWatt</string>
 
-    <string name="unit_watts">WATTS</string>
+    <string name="unit_watts">W</string>
     <string name="label_cadence">CADENCE</string>
     <string name="unit_rpm">rpm</string>
     <string name="label_speed">SPEED</string>

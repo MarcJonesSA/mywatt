@@ -16,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.core.view.WindowCompat
 import androidx.core.graphics.ColorUtils
 import androidx.lifecycle.Lifecycle
@@ -433,14 +434,14 @@ class MainActivity : AppCompatActivity() {
 
         binding.recoveryValue.text = recoveryText()
 
-        binding.cadenceValue.text = data?.instantaneousCadenceRpm
+        binding.readouts.cadenceValue.text = data?.instantaneousCadenceRpm
             ?.roundToInt()?.toString() ?: getString(R.string.no_reading)
 
-        binding.speedValue.text = data?.instantaneousSpeedKph?.let {
+        binding.readouts.speedValue.text = data?.instantaneousSpeedKph?.let {
             getString(R.string.speed_value, String.format(Locale.UK, "%.1f", it))
         } ?: getString(R.string.no_reading)
 
-        binding.elapsedValue.text = formatElapsed(data?.elapsedTimeSeconds)
+        binding.readouts.elapsedValue.text = formatElapsed(data?.elapsedTimeSeconds)
 
         // A connected trainer that has gone quiet means the rider has stopped pedalling.
         val state = bluetooth.connectionState.value
@@ -454,13 +455,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderZone(watts: Int?) {
-        if (watts == null) {
-            binding.zoneChip.text = getString(R.string.no_reading)
-            binding.zoneChip.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-            binding.zoneChip.backgroundTintList =
-                ContextCompat.getColorStateList(this, R.color.surface_variant)
-            return
-        }
+        binding.zoneChip.isVisible = watts != null
+        if (watts == null) return
         val ftp = settings.ftpWatts
         val zone = PowerZones.zoneFor(watts, ftp)
         val colour = ContextCompat.getColor(this, zone.colorRes)
