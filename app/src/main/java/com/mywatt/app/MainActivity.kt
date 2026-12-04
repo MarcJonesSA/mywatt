@@ -2,6 +2,7 @@ package com.mywatt.app
 
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -34,9 +35,7 @@ import com.mywatt.app.data.PowerSmoother
 import com.mywatt.app.data.PowerZones
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.databinding.ActivityMainBinding
-import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.debug.SelfTest
-import com.mywatt.app.profile.OnboardingActivity
 import com.mywatt.app.engine.HeartRateRecovery
 import com.mywatt.app.ride.Ride
 import com.mywatt.app.session.ActiveSession
@@ -44,6 +43,7 @@ import com.mywatt.app.session.SessionActivity
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
 import com.mywatt.app.history.HistoryActivity
+import com.mywatt.app.engine.Library
 import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.ui.shareLatestLogs
 import kotlinx.coroutines.delay
@@ -101,7 +101,6 @@ class MainActivity : AppCompatActivity() {
         // Nobody wants the screen dozing off mid-interval.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
-        val firstScreen = !Ride.exists
         ride = Ride.get(this)
 
         binding.revCounter.setFtp(settings.ftpWatts)
@@ -118,27 +117,25 @@ class MainActivity : AppCompatActivity() {
         binding.mainScroll?.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> fitDialAboveFold() }
 
         // Debug builds only: adb can start a check of the history and ride-log plumbing.
-        // First launch: the two entry questions, once.
-        val selfTest = BuildConfig.DEBUG && intent?.getStringExtra(SelfTest.EXTRA) != null
-        if (savedInstanceState == null && !selfTest && !RiderProfile(this).entryQuestionsDone) {
-            startActivity(Intent(this, OnboardingActivity::class.java))
-        }
         if (BuildConfig.DEBUG && savedInstanceState == null &&
             intent?.getStringExtra(SelfTest.EXTRA) == "history"
         ) {
             SelfTest.run(this)
         }
 
-        // Reconnect to the bike and strap from last time without a tap, but only on a fresh
-        // start: after a rotation the ride is already up. First-run users (nothing
-        // remembered, or permissions not yet granted) still start from the button.
-        if (firstScreen &&
+        // Reconnect to the bike and strap from last time without a tap, unless they are
+        // already up (after a rotation, or coming back from home with the bike connected).
+        // First-run users (nothing remembered, or permissions not yet granted) still start
+        // from the button.
+        if (savedInstanceState == null &&
+            bluetooth.connectionState.value is ConnectionState.Idle &&
             bluetooth.hasRememberedDevices() &&
             bluetooth.hasPermissions() &&
             bluetooth.isBluetoothEnabled()
         ) {
             beginConnect()
         }
+        if (savedInstanceState == null) startRequestedSession(intent)
     }
 
     override fun onResume() {
@@ -154,8 +151,6 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         devicePickerDialog?.dismiss()
         devicePickerDialog = null
-        // A rotation recreates this screen; only a real exit ends the ride.
-        if (isFinishing && !isChangingConfigurations) Ride.release()
         super.onDestroy()
     }
 
@@ -505,6 +500,26 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------- training session
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        startRequestedSession(intent)
+    }
+
+    /**
+     * Starts the library session [EXTRA_START_SESSION] names, from FTP and the recovery
+     * setting as they are now, and opens the session screen. A session already under way
+     * is shown instead of replaced.
+     */
+    private fun startRequestedSession(intent: Intent?) {
+        val id = intent?.getStringExtra(EXTRA_START_SESSION) ?: return
+        intent.removeExtra(EXTRA_START_SESSION)
+        if (!ActiveSession.isRunning) {
+            val session = Library.byId(id) ?: return
+            ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting))
+        }
+        startActivity(Intent(this, SessionActivity::class.java))
+    }
+
     /**
      * Opens the session screen if a session is under way, otherwise the session library
      * to pick one.
@@ -528,6 +543,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        /** A [Library] session id to start as soon as this screen is up. */
+        const val EXTRA_START_SESSION = "start_session"
+
+        /**
+         * Starts [sessionId] from this screen, which owns the ride the session runs on:
+         * brought back to the top if it is already open, created (and the bike reconnected)
+         * if not.
+         */
+        fun startSession(context: Context, sessionId: String) {
+            context.startActivity(
+                Intent(context, MainActivity::class.java)
+                    .putExtra(EXTRA_START_SESSION, sessionId)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            )
+        }
+
         private const val REFRESH_INTERVAL_MS = 1_000L
 
         /** The dial never shrinks below this, however short the screen. */

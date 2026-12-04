@@ -34,8 +34,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MyWatt">
 
+        <!-- Home: today's planned session. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".today.TodayActivity"
             android:exported="true"
             android:theme="@style/Theme.MyWatt">
             <intent-filter>
@@ -43,6 +44,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Quick Ride: the dial screen, which owns connecting the bike. Exported only so
+             adb can start the debug self-test on it. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:parentActivityName=".today.TodayActivity"
+            android:theme="@style/Theme.MyWatt" />
 
         <!-- The training-session screen, on top of the ride screen that owns the Bluetooth link. -->
         <activity
@@ -54,7 +63,7 @@
         <activity
             android:name=".profile.ProfileActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName=".today.TodayActivity"
             android:theme="@style/Theme.MyWatt" />
 
         <activity
@@ -65,13 +74,13 @@
         <activity
             android:name=".library.LibraryActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName=".today.TodayActivity"
             android:theme="@style/Theme.MyWatt" />
 
         <activity
             android:name=".history.HistoryActivity"
             android:exported="false"
-            android:parentActivityName=".MainActivity"
+            android:parentActivityName=".today.TodayActivity"
             android:theme="@style/Theme.MyWatt" />
 
         <activity

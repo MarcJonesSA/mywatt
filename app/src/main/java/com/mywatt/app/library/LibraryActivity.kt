@@ -1,6 +1,5 @@
 package com.mywatt.app.library
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -16,8 +15,7 @@ import com.mywatt.app.engine.Ramp
 import com.mywatt.app.engine.Region
 import com.mywatt.app.engine.Rep
 import com.mywatt.app.engine.RepKind
-import com.mywatt.app.session.ActiveSession
-import com.mywatt.app.session.SessionActivity
+import com.mywatt.app.MainActivity
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
 
@@ -150,9 +148,7 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     private fun start(session: LibrarySession) {
-        // Read again: the rider may have changed FTP or the recovery setting just now.
-        ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting))
-        startActivity(Intent(this, SessionActivity::class.java))
+        MainActivity.startSession(this, session.id)
         finish()
     }
 }

@@ -1,0 +1,185 @@
+package com.mywatt.app.today
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
+import com.mywatt.app.MainActivity
+import com.mywatt.app.R
+import com.mywatt.app.data.RiderProfile
+import com.mywatt.app.data.RiderSettings
+import com.mywatt.app.data.TrainingState
+import com.mywatt.app.data.history.HistoryDatabase
+import com.mywatt.app.data.localEpochDay
+import com.mywatt.app.databinding.ActivityTodayBinding
+import com.mywatt.app.engine.Library
+import com.mywatt.app.engine.Plan
+import com.mywatt.app.engine.PlannedDay
+import com.mywatt.app.history.HistoryActivity
+import com.mywatt.app.library.LibraryActivity
+import com.mywatt.app.profile.OnboardingActivity
+import com.mywatt.app.ride.Ride
+import com.mywatt.app.ui.padForSystemBars
+import com.mywatt.app.ui.showSettingsDialog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.roundToInt
+
+/**
+ * Home: today's planned session with Start, this week as a strip of seven days (done,
+ * planned or rest), and the way to Quick Ride, the library, history and settings. A done
+ * session ticks its day; a missed day is simply left as it was.
+ *
+ * The ride (Bluetooth links included) is created by the Quick Ride screen and outlives it,
+ * so going back here keeps the bike connected; leaving the app from here ends it.
+ */
+class TodayActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityTodayBinding
+    private lateinit var settings: RiderSettings
+    private lateinit var profile: RiderProfile
+    private lateinit var training: TrainingState
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        binding = ActivityTodayBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+        binding.root.padForSystemBars()
+        settings = RiderSettings(this)
+        profile = RiderProfile(this)
+        training = TrainingState(this)
+
+        binding.quickRideButton.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
+        binding.libraryButton.setOnClickListener { startActivity(Intent(this, LibraryActivity::class.java)) }
+        binding.historyButton.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
+        binding.settingsButton.setOnClickListener { showSettingsDialog(this, settings) { render() } }
+
+        if (savedInstanceState == null && !profile.entryQuestionsDone) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Answers, FTP and finished sessions can all change while another screen is on top.
+        render()
+    }
+
+    override fun onDestroy() {
+        // Only leaving the app from home ends the ride; rotating does not.
+        if (isFinishing && !isChangingConfigurations) Ride.release()
+        super.onDestroy()
+    }
+
+    private fun render() {
+        val today = localEpochDay(System.currentTimeMillis())
+        val start = training.planStartDay(today)
+        val weekStart = start + (today - start) / 7 * 7
+        val days = Plan.generate(profile.entryProfile, profile.weeklyHours, start, ((weekStart - start) / 7 + 1).toInt())
+        val week = days.filter { it.epochDay >= weekStart }
+        binding.dateText.text = format(today, "EEEE d MMMM")
+        lifecycleScope.launch {
+            val doneDays = withContext(Dispatchers.IO) {
+                runCatching { HistoryDatabase.get(this@TodayActivity).dao().completedStartTimes() }.getOrDefault(emptyList())
+            }.map { localEpochDay(it) }.toSet()
+            renderCard(week.first { it.epochDay == today }, today in doneDays)
+            renderStrip(week, today, doneDays)
+        }
+    }
+
+    private fun renderCard(day: PlannedDay, done: Boolean) {
+        binding.blockText.text = getString(R.string.today_block, day.blockName, day.weekInBlock, day.blockWeeks)
+        val session = day.sessionId?.let { Library.byId(it) }
+        binding.metaText.isVisible = session != null
+        binding.whyText.isVisible = session != null
+        binding.startButton.isVisible = session != null
+        binding.doneText.isVisible = done
+        if (session == null) {
+            binding.nameText.setText(R.string.today_rest)
+            return
+        }
+        binding.nameText.text = session.name
+        val minutes = (session.nominalSeconds(settings.ftpWatts) / 60.0).roundToInt()
+        binding.metaText.text = getString(R.string.today_meta, session.region.label, minutes)
+        binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
+        binding.startButton.setOnClickListener { start(session.id) }
+    }
+
+    private fun start(sessionId: String) {
+        val go = {
+            startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_START_SESSION, sessionId))
+        }
+        if (settings.isFtpSet) {
+            go()
+        } else {
+            // Every target is a share of FTP, so a rider who has never set one is asked first.
+            showSettingsDialog(
+                this,
+                settings,
+                title = getString(R.string.library_ftp_first_title),
+                message = getString(R.string.library_ftp_first_message),
+            ) { go() }
+        }
+    }
+
+    /** One cell per day: weekday letter, date, and ✓ done / ● planned / – rest. Today is outlined. */
+    private fun renderStrip(week: List<PlannedDay>, today: Long, doneDays: Set<Long>) {
+        val strip = binding.weekStrip
+        strip.removeAllViews()
+        val density = resources.displayMetrics.density
+        val primary = ContextCompat.getColor(this, R.color.text_primary)
+        val secondary = ContextCompat.getColor(this, R.color.text_secondary)
+        week.forEach { day ->
+            val done = day.epochDay in doneDays
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                val pad = (8 * density).toInt()
+                setPadding(0, pad, 0, pad)
+                if (day.epochDay == today) setBackgroundResource(R.drawable.bg_card)
+            }
+            fun text(value: String, size: Float, colour: Int, bold: Boolean = false) = TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(colour)
+                gravity = Gravity.CENTER
+                if (bold) typeface = Typeface.DEFAULT_BOLD
+            }
+            cell.addView(text(format(day.epochDay, "EEEEE"), 12f, secondary))
+            cell.addView(text(format(day.epochDay, "d"), 16f, primary, bold = day.epochDay == today))
+            val mark = when {
+                done -> text("✓", 18f, ContextCompat.getColor(this, R.color.zone_2), bold = true)
+                day.isRest -> text("–", 18f, secondary)
+                else -> text("●", 14f, if (day.epochDay < today) secondary else primary)
+            }
+            cell.addView(mark)
+            cell.contentDescription = listOfNotNull(
+                format(day.epochDay, "EEEE"),
+                when {
+                    done -> getString(R.string.today_done)
+                    day.isRest -> getString(R.string.today_rest_short)
+                    else -> day.sessionId?.let { Library.byId(it)?.name }
+                },
+            ).joinToString(", ")
+            strip.addView(cell, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+    }
+
+    /** [epochDay] formatted with [pattern]; epoch days are UTC midnights, so formatted in UTC. */
+    private fun format(epochDay: Long, pattern: String): String =
+        SimpleDateFormat(pattern, Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }
+            .format(Date(epochDay * 86_400_000L))
+}
