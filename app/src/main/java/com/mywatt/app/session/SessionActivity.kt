@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mywatt.app.R
+import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.databinding.ActivitySessionBinding
 import com.mywatt.app.engine.Band
@@ -219,26 +220,40 @@ class SessionActivity : AppCompatActivity() {
         binding.resultsTitle.setText(if (result.completed) R.string.session_complete else R.string.session_ended)
         binding.verdictText.text = result.verdict + System.lineSeparator() +
             getString(R.string.results_recovery_setting, result.recoverySetting.label)
-        result.ftpEstimate?.let { offerFtp(it) }
+        if (result.ftpTest != null) offerTestResults(result)
 
         ResultsTable.render(binding.resultsTable, result.reps)
     }
 
-    /** Asks once whether to save an FTP test's estimate as the rider's FTP. */
-    private fun offerFtp(estimate: Int) {
+    /**
+     * Asks once whether to save what an FTP test found: the FTP estimate, and the highest HR
+     * in the test as max HR if it is above the profile's. Both are ticked; untick to skip
+     * one. A new FTP re-scales every planned session, since targets are worked out at the
+     * start of each ride.
+     */
+    private fun offerTestResults(result: SessionResult) {
         if (ActiveSession.ftpOfferAnswered) return
-        if (estimate !in RiderSettings.MIN_FTP..RiderSettings.MAX_FTP) return
         val settings = RiderSettings(this)
+        val profile = RiderProfile(this)
+        val ftp = result.ftpEstimate?.takeIf { it in RiderSettings.MIN_FTP..RiderSettings.MAX_FTP }
+        val maxHr = result.highestHr?.takeIf { hr -> hr in RiderProfile.MAX_HR_RANGE && profile.maxHr.let { it == null || hr > it } }
+        val items = listOfNotNull(
+            ftp?.let { getString(R.string.test_offer_ftp, it, settings.ftpWatts) to { settings.ftpWatts = it } },
+            maxHr?.let {
+                val now = profile.maxHr?.let { m -> "$m bpm" } ?: getString(R.string.test_offer_not_set)
+                getString(R.string.test_offer_max_hr, it, now) to { profile.maxHr = it }
+            },
+        )
+        if (items.isEmpty()) return
+        val ticked = BooleanArray(items.size) { true }
         MaterialAlertDialogBuilder(this)
-            .setTitle(getString(R.string.ftp_offer_title, estimate))
-            .setMessage(getString(R.string.ftp_offer_message, estimate, settings.ftpWatts))
-            .setNegativeButton(getString(R.string.ftp_offer_keep, settings.ftpWatts)) { _, _ ->
+            .setTitle(R.string.test_offer_title)
+            .setMultiChoiceItems(items.map { it.first }.toTypedArray(), ticked) { _, i, on -> ticked[i] = on }
+            .setNegativeButton(R.string.test_offer_skip) { _, _ -> ActiveSession.ftpOfferAnswered = true }
+            .setPositiveButton(R.string.test_offer_save) { _, _ ->
                 ActiveSession.ftpOfferAnswered = true
-            }
-            .setPositiveButton(R.string.ftp_offer_save) { _, _ ->
-                ActiveSession.ftpOfferAnswered = true
-                settings.ftpWatts = estimate
-                Toast.makeText(this, getString(R.string.ftp_saved, estimate), Toast.LENGTH_SHORT).show()
+                items.filterIndexed { i, _ -> ticked[i] }.forEach { it.second() }
+                if (ticked.any { it }) Toast.makeText(this, R.string.test_saved, Toast.LENGTH_SHORT).show()
             }
             .show()
     }

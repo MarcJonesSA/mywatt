@@ -65,4 +65,11 @@ class SessionResultTest {
         assertFalse(result.completed)
         assertEquals("Ended before the first rep", result.verdict)
     }
+
+    @Test
+    fun `highest HR is the highest rep peak, null without a strap`() {
+        val reps = listOf(rep(1, 250), rep(2, 250).copy(peakHr = 187), rep(3, 250).copy(peakHr = null))
+        assertEquals(187, SessionResult("Ramp", reps, completed = true, ftpTest = FtpTest.RAMP).highestHr)
+        assertEquals(null, SessionResult("Ramp", listOf(rep(1, 250).copy(peakHr = null)), completed = true).highestHr)
+    }
 }

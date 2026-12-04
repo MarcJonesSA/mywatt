@@ -112,6 +112,9 @@ class RiderProfile(context: Context) {
     }
 
     companion object {
+        /** Max HR the profile accepts, in bpm. */
+        val MAX_HR_RANGE = 100..230
+
         private const val PREFS_NAME = "mywatt_profile"
         private const val KEY_NAME = "name"
         private const val KEY_SEX = "sex"

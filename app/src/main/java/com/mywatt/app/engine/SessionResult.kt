@@ -18,6 +18,9 @@ data class SessionResult(
     /** Which FTP test this was, if any. */
     val ftpTest: FtpTest? = null,
 ) {
+    /** The highest HR seen in the session (a rep's peak, which runs 30 s past it); null without a strap. */
+    val highestHr: Int? get() = reps.mapNotNull { it.peakHr }.maxOrNull()
+
     /** For an FTP test, the estimate it produced; null otherwise or if the test fell short. */
     val ftpEstimate: Int? get() = ftpTest?.estimate(reps)
 

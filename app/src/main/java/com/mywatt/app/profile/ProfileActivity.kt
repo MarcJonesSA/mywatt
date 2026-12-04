@@ -113,7 +113,7 @@ class ProfileActivity : AppCompatActivity() {
             number(binding.heightInput.text) != null && (height == null || height !in 100..230) -> R.string.profile_bad_height
             number(binding.ftpInput.text) != null && (ftp == null || ftp !in RiderSettings.MIN_FTP..RiderSettings.MAX_FTP) ->
                 R.string.profile_bad_ftp
-            number(binding.maxHrInput.text) != null && (maxHr == null || maxHr !in 100..230) -> R.string.profile_bad_max_hr
+            number(binding.maxHrInput.text) != null && (maxHr == null || maxHr !in RiderProfile.MAX_HR_RANGE) -> R.string.profile_bad_max_hr
             number(binding.restingHrInput.text) != null && (restingHr == null || restingHr !in 25..120) ->
                 R.string.profile_bad_resting_hr
             else -> null
