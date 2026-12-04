@@ -6,7 +6,8 @@ import com.mywatt.app.data.WeeklyHours
 /**
  * One day of the plan. Days are counted as epoch days (days since 1970-01-01), so the
  * plan needs no calendar. [sessionId] is a [Library] id, or null for a rest day.
- * [easing] marks a hard session swapped for Z2 after a gap (see [Plan.easeBack]).
+ * [easing] marks a hard session swapped for Z2 after a gap (see [Plan.easeBack]). [size]
+ * is how many base sets it is ridden at (see [LibrarySession.steps]).
  */
 data class PlannedDay(
     val epochDay: Long,
@@ -15,6 +16,7 @@ data class PlannedDay(
     val weekInBlock: Int,
     val blockWeeks: Int,
     val easing: Boolean = false,
+    val size: Double = 1.0,
 ) {
     val isRest: Boolean get() = sessionId == null
 }
@@ -75,6 +77,19 @@ object Plan {
     fun hardPerWeek(hours: WeeklyHours): Int = if (hours == WeeklyHours.OVER_8) 3 else 2
 
     /**
+     * The size [sessionId] is planned at for the hours band: under 3 h (or no band) 1×,
+     * 3-5 h 1.5×, more 2×, never above the session's own maximum.
+     */
+    fun defaultSize(hours: WeeklyHours?, sessionId: String?): Double {
+        val wanted = when (hours) {
+            null, WeeklyHours.UNDER_3 -> 1.0
+            WeeklyHours.H3_TO_5 -> 1.5
+            WeeklyHours.H5_TO_8, WeeklyHours.OVER_8 -> 2.0
+        }
+        return minOf(wanted, sessionId?.let { Library.byId(it) }?.maxSize ?: 1.0)
+    }
+
+    /**
      * [weeks] weeks of plan from [startDay]. A rider not riding now has no hours band and
      * plans as under 3 hours; one who skipped the questions plans as already training.
      */
@@ -91,7 +106,7 @@ object Plan {
                     in z2Days -> Z2
                     else -> null
                 }
-                PlannedDay(startDay + w * 7L + d, id, week.blockName, week.weekInBlock, week.blockWeeks)
+                PlannedDay(startDay + w * 7L + d, id, week.blockName, week.weekInBlock, week.blockWeeks, size = defaultSize(hours, id))
             }
         }
     }
@@ -167,6 +182,7 @@ object Plan {
 
     /** [days] with every hard session from [fromDay] up to (not including) [untilDay] swapped for Z2. */
     fun easeBack(days: List<PlannedDay>, fromDay: Long, untilDay: Long): List<PlannedDay> = days.map { day ->
+        // Z2 can be ridden at any size, so the planned size carries over.
         if (day.epochDay in fromDay until untilDay && isHard(day)) day.copy(sessionId = Z2, easing = true) else day
     }
 }

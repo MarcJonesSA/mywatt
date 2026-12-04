@@ -114,7 +114,15 @@
                     android:layout_marginTop="2dp"
                     android:textColor="@color/text_secondary"
                     android:textSize="15sp"
-                    tools:text="Threshold · 48 min" />
+                    tools:text="1.5× · 48 min · Threshold" />
+
+                <!-- Size chips: 1× to 3×, those above the session's maximum greyed. -->
+                <LinearLayout
+                    android:id="@+id/sizeChips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal" />
 
                 <TextView
                     android:id="@+id/whyText"

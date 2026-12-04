@@ -1,6 +1,10 @@
 package com.mywatt.app.library
 
 import android.os.Bundle
+import android.widget.LinearLayout
+import com.mywatt.app.data.RiderProfile
+import com.mywatt.app.engine.Plan
+import com.mywatt.app.ui.showSizeChips
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
@@ -84,34 +88,39 @@ class LibraryActivity : AppCompatActivity() {
             return
         }
         val ftp = settings.ftpWatts
-        val built = session.build(ftp, settings.recoverySetting)
-        val message = buildString {
+        var size = Plan.defaultSize(RiderProfile(this).weeklyHours, session.id)
+        fun message(built: com.mywatt.app.engine.Session) = buildString {
             append(session.oneLineWhy)
             append("\n\n")
             append(getString(R.string.library_confirm_ftp, ftp))
             append("\n")
             append(targetSummary(built.blocks))
             append("\n")
-            append(getString(R.string.library_confirm_minutes, session.durationMinutes))
+            append(getString(R.string.library_confirm_size, Library.sizeLabel(size), session.minutes(size, ftp)))
             if (built.blocks.any { it is com.mywatt.app.engine.Recovery }) {
                 append("\n")
                 append(getString(R.string.library_confirm_recovery, settings.recoverySetting.label))
             }
         }
         val density = resources.displayMetrics.density
+        val side = (24 * density).toInt()
         val profile = SessionProfileView(this).apply {
-            setSession(built)
-            val side = (24 * density).toInt()
-            setPadding(side, (8 * density).toInt(), side, 0)
-            layoutParams = android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                (72 * density).toInt(),
-            )
+            setPadding(0, (8 * density).toInt(), 0, 0)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (96 * density).toInt())
         }
-        MaterialAlertDialogBuilder(this)
+        val chips = LinearLayout(this).apply {
+            setPadding(0, (12 * density).toInt(), 0, 0)
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(side, 0, side, 0)
+            addView(profile)
+            addView(chips)
+        }
+        val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(session.name)
-            .setMessage(message)
-            .setView(profile)
+            .setMessage(message(session.build(ftp, settings.recoverySetting, size = size)))
+            .setView(content)
             .setNegativeButton(R.string.ftp_dialog_cancel, null)
             .setNeutralButton(R.string.library_change_ftp) { _, _ ->
                 showSettingsDialog(this, settings) {
@@ -119,8 +128,16 @@ class LibraryActivity : AppCompatActivity() {
                     confirm(session)
                 }
             }
-            .setPositiveButton(R.string.session_start) { _, _ -> start(session) }
+            .setPositiveButton(R.string.session_start) { _, _ -> start(session, size) }
             .show()
+        fun show(picked: Double) {
+            size = picked
+            val built = session.build(ftp, settings.recoverySetting, size = size)
+            profile.setSession(built)
+            dialog.setMessage(message(built))
+            chips.showSizeChips(session, size, ::show)
+        }
+        show(size)
     }
 
     /** One line on what the rider will be asked for at this FTP. */
@@ -139,8 +156,8 @@ class LibraryActivity : AppCompatActivity() {
         }
     }
 
-    private fun start(session: LibrarySession) {
-        MainActivity.startSession(this, session.id)
+    private fun start(session: LibrarySession, size: Double) {
+        MainActivity.startSession(this, session.id, size)
         finish()
     }
 }

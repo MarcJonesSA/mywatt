@@ -32,6 +32,7 @@ import com.mywatt.app.ui.askForFtpFirst
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showAnswers
 import com.mywatt.app.ui.showSettingsDialog
+import com.mywatt.app.ui.showSizeChips
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -124,13 +125,19 @@ class TodayActivity : AppCompatActivity() {
         binding.startButton.isVisible = session != null
         binding.doneText.isVisible = done
         binding.boostButton.isVisible = false
+        binding.sizeChips.isVisible = false
         if (session == null) {
             binding.nameText.setText(R.string.today_rest)
             return
         }
         binding.nameText.text = session.name
-        val minutes = (session.nominalSeconds(settings.ftpWatts) / 60.0).roundToInt()
-        val meta = getString(R.string.today_meta, session.region.label, minutes)
+        val size = training.chosenSize(day.epochDay)?.takeIf { it <= session.maxSize } ?: day.size
+        val meta = getString(R.string.today_meta, Library.sizeLabel(size), session.minutes(size, settings.ftpWatts), session.region.label)
+        binding.sizeChips.isVisible = true
+        binding.sizeChips.showSizeChips(session, size) { picked ->
+            training.chooseSize(day.epochDay, picked)
+            renderCard(day, done, lastReps)
+        }
         val boost = training.boostPercent(session.id, settings.ftpWatts)
         binding.metaText.text = if (boost > 0) getString(R.string.today_boosted, meta, boost) else meta
         if (Plan.offersBoost(session.region, lastReps, alreadyBoosted = boost > 0)) {
@@ -142,7 +149,7 @@ class TodayActivity : AppCompatActivity() {
             }
         }
         binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
-        binding.startButton.setOnClickListener { start(session.id) }
+        binding.startButton.setOnClickListener { start(session.id, size) }
     }
 
     /** "Last session was 20 Nov — what've you been up to?" and one tap per answer. */
@@ -154,10 +161,8 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
-    private fun start(sessionId: String) {
-        val go = {
-            startActivity(Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_START_SESSION, sessionId))
-        }
+    private fun start(sessionId: String, size: Double) {
+        val go = { MainActivity.startSession(this, sessionId, size) }
         if (settings.isFtpSet) go() else askForFtpFirst(this, settings) { go() }
     }
 

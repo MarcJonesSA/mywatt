@@ -51,6 +51,8 @@ data class LibrarySession(
     val oneLineWhy: String,
     val screenMode: ScreenMode,
     val blocks: List<Step>,
+    /** The largest [SIZES] entry it may be ridden at. */
+    val maxSize: Double = 1.0,
 ) {
     /** Which FTP test this is, if any: a ramp makes it the ramp test, a self-paced effort the 20-minute test. */
     val ftpTest: FtpTest?
@@ -61,12 +63,58 @@ data class LibrarySession(
         }
 
     /**
-     * The session at [ftpWatts], its gated recoveries using [setting], with rep targets
-     * raised by [boostPercent] (progression; warm-up, recoveries and cool-down stay put).
+     * The blocks at [size]: the warm-up, the base set ridden [size] times (a half is the
+     * first half of its reps; a set of one rep rides it at half length) with an easy
+     * [SET_BREAK_SECONDS] between sets, then the cool-down. Targets never change; sets
+     * are numbered across the whole session.
      */
-    fun build(ftpWatts: Int, setting: RecoverySetting = RecoverySetting.DEFAULT, boostPercent: Int = 0): Session {
+    fun steps(size: Double = 1.0): List<Step> {
+        require(size in SIZES && size <= maxSize) { "$id cannot be ridden at $size×" }
+        if (size == 1.0) return blocks
+        val warm = blocks.takeWhile { it is WarmUpStep }
+        val cool = blocks.takeLastWhile { it is CoolDownStep }
+        val set = blocks.subList(warm.size, blocks.size - cool.size)
+        val baseSets = set.maxOf { (it as? RepStep)?.set ?: 0 }
+        val full = size.toInt()
+        val pieces = List(full) { set } + if (size > full) listOf(firstHalf(set)) else emptyList()
+        val out = ArrayList<Step>(warm)
+        pieces.forEachIndexed { i, piece ->
+            if (i > 0) out += EasyStep(SET_BREAK_SECONDS, SET_BREAK_PERCENT)
+            out += piece.map { step ->
+                if (step !is RepStep) step else step.copy(set = if (baseSets > 0) step.set + i * baseSets else i + 1)
+            }
+        }
+        return out + cool
+    }
+
+    private fun firstHalf(set: List<Step>): List<Step> {
+        val reps = set.count { it is RepStep }
+        if (reps == 1) return set.map { if (it is RepStep) it.copy(seconds = it.seconds / 2) else it }
+        val keep = (reps + 1) / 2
+        var seen = 0
+        val end = set.indexOfFirst { it is RepStep && ++seen == keep }
+        // The recovery after the last rep kept, if there is one.
+        val withRecovery = if (set.getOrNull(end + 1).let { it is EasyStep || it is GatedStep }) end + 2 else end + 1
+        return set.subList(0, withRecovery)
+    }
+
+
+    /** Minutes at [size] for a rider at [ftpWatts], to the nearest minute. */
+    fun minutes(size: Double = 1.0, ftpWatts: Int = Library.NOMINAL_FTP): Int =
+        (nominalSeconds(ftpWatts, size) / 60.0).roundToInt()
+
+    /**
+     * The session at [ftpWatts] and [size], its gated recoveries using [setting], with rep
+     * targets raised by [boostPercent] (progression; warm-up, recoveries and cool-down stay put).
+     */
+    fun build(
+        ftpWatts: Int,
+        setting: RecoverySetting = RecoverySetting.DEFAULT,
+        boostPercent: Int = 0,
+        size: Double = 1.0,
+    ): Session {
         fun w(percent: Int) = watts(percent, ftpWatts)
-        val built = blocks.map { step ->
+        val built = steps(size).map { step ->
             when (step) {
                 is WarmUpStep -> WarmUp(step.seconds, w(step.fromPercent), w(step.toPercent))
                 is CoolDownStep -> CoolDown(step.seconds, w(step.percent))
@@ -84,7 +132,7 @@ data class LibrarySession(
      * as [Library.NOMINAL_GATED_SECONDS] and a ramp as running to a maximal power of FTP /
      * 0.75, half way through the step after the last one completed.
      */
-    fun nominalSeconds(ftpWatts: Int = Library.NOMINAL_FTP): Int = blocks.sumOf { step ->
+    fun nominalSeconds(ftpWatts: Int = Library.NOMINAL_FTP, size: Double = 1.0): Int = steps(size).sumOf { step ->
         when (step) {
             is WarmUpStep -> step.seconds
             is CoolDownStep -> step.seconds
@@ -100,6 +148,13 @@ data class LibrarySession(
     }
 
     companion object {
+        /** The sizes a session can be ridden at, as multiples of its base set. */
+        val SIZES = listOf(1.0, 1.5, 2.0, 2.5, 3.0)
+
+        /** The easy break between sets when a session is ridden at more than 1×. */
+        const val SET_BREAK_SECONDS = 180
+        const val SET_BREAK_PERCENT = 50
+
         /** [percent] of [ftpWatts], to the nearest watt. */
         fun watts(percent: Number, ftpWatts: Int): Int = (percent.toDouble() * ftpWatts / 100.0).roundToInt()
     }
@@ -112,8 +167,9 @@ class LibraryParseException(message: String) : IllegalArgumentException(message)
  * The session library, written as data in [SOURCE] and parsed on first use.
  *
  * Format: one session per paragraph, one `key: value` per line. Keys: id, name, region,
- * minutes, mode (Dial or NumberFirst), why, blocks; and optionally warmup and cooldown,
- * which default to `5m @55` and `3m @50` (`none` drops them).
+ * minutes, mode (Dial or NumberFirst), why, blocks; and optionally max (the largest size
+ * it may be ridden at, default 1), warmup and cooldown, which default to `5m @55` and
+ * `3m @50` (`none` drops them).
  *
  * Blocks are comma-separated:
  * - `rep 1m @110` a rep at 110% FTP; may add `cad 60` (cadence to hold) or `best 10s`
@@ -135,6 +191,9 @@ object Library {
     /** The FTP durations are worked out at; only the ramp depends on it. */
     const val NOMINAL_FTP = 200
 
+    /** "1×", "1.5×". */
+    fun sizeLabel(size: Double): String = (if (size % 1.0 == 0.0) size.toInt().toString() else size.toString()) + "×"
+
     private const val DEFAULT_WARMUP = "5m @55"
     private const val DEFAULT_COOLDOWN = "3m @50"
 
@@ -143,6 +202,7 @@ object Library {
         name: Three by One
         region: VO2max
         minutes: 17
+        max: 2.5
         mode: NumberFirst
         why: Three hard minutes, and how fast your heart comes back after each.
         blocks: 3 x [rep 1m @110, gated]
@@ -151,6 +211,7 @@ object Library {
         name: Rønnestad 30/15
         region: VO2max
         minutes: 43
+        max: 2.5
         mode: NumberFirst
         why: Short on/off bursts that keep you near VO2max for longer than steady reps.
         blocks: 3 x [13 x [rep 30s @120, easy 15s @60]] between [easy 3m @50]
@@ -159,6 +220,7 @@ object Library {
         name: VO2 5×5
         region: VO2max
         minutes: 43
+        max: 2.5
         mode: Dial
         why: Five long VO2max reps to stretch your aerobic ceiling.
         blocks: 5 x [rep 5m @108, gated]
@@ -167,6 +229,7 @@ object Library {
         name: VO2 3×3
         region: VO2max
         minutes: 23
+        max: 2.5
         mode: NumberFirst
         why: Three harder, shorter VO2max reps when time is tight.
         blocks: 3 x [rep 3m @115, gated]
@@ -175,6 +238,7 @@ object Library {
         name: Piano Fingers
         region: Anaerobic
         minutes: 29
+        max: 2
         mode: NumberFirst
         why: Seven minutes climbing in 5% steps to find where the legs give out.
         blocks: rep 1m @115, gated, rep 1m @120, gated, rep 1m @125, gated, rep 1m @130, gated, rep 1m @135, gated, rep 1m @140, gated, rep 1m @140, gated
@@ -183,6 +247,7 @@ object Library {
         name: Lead Weight
         region: Anaerobic
         minutes: 30
+        max: 1
         mode: NumberFirst
         why: A heavy two minutes first, then rising one-minute efforts on tired legs.
         blocks: rep 2m @115, gated, rep 1m @120, gated, rep 1m @125, gated, rep 1m @130, gated, rep 1m @135, gated, rep 1m @140, gated, rep 1m @140, gated
@@ -191,6 +256,7 @@ object Library {
         name: Stepdown
         region: VO2max
         minutes: 23
+        max: 2
         mode: NumberFirst
         why: Start hard and hold on as the target falls, three minutes at a time.
         blocks: 3 x [rep 1m @130, rep 1m @117, rep 1m @105, gated]
@@ -199,6 +265,7 @@ object Library {
         name: Threshold 5×8
         region: Threshold
         minutes: 60
+        max: 3
         mode: Dial
         why: Forty minutes just under FTP to lift what you can hold for an hour.
         blocks: 5 x [rep 8m @98] between [easy 3m @55]
@@ -207,6 +274,7 @@ object Library {
         name: Sweet Spot 3×10
         region: Threshold
         minutes: 46
+        max: 3
         mode: Dial
         why: Solid threshold work that you can recover from by tomorrow.
         blocks: 3 x [rep 10m @90] between [easy 4m @55]
@@ -215,6 +283,7 @@ object Library {
         name: Over-Unders
         region: Threshold
         minutes: 43
+        max: 3
         mode: Dial
         why: Two minutes just under FTP, one just over, to teach your legs to clear the burn.
         blocks: 3 x [3 x [rep 2m @95, rep 1m @105]] between [easy 4m @55]
@@ -223,6 +292,7 @@ object Library {
         name: Tempo 3×10
         region: Threshold
         minutes: 48
+        max: 3
         mode: Dial
         why: Steady tempo to build the base under your threshold.
         blocks: 3 x [rep 10m @84] between [easy 5m @55]
@@ -231,6 +301,7 @@ object Library {
         name: Low-Cadence Force
         region: Threshold
         minutes: 40
+        max: 3
         mode: Dial
         why: Big gear, slow legs: muscular strength at a sub-threshold load.
         blocks: 3 x [rep 8m @85 cad 60] between [easy 4m @55]
@@ -239,6 +310,7 @@ object Library {
         name: Neuro Sprints
         region: Neuromuscular
         minutes: 24
+        max: 2
         mode: NumberFirst
         why: Six flat-out sprints with full rest, for peak power.
         blocks: 6 x [rep 14s @250 best 10s] between [easy 3m @50]
@@ -247,6 +319,7 @@ object Library {
         name: Tabata
         region: Anaerobic
         minutes: 12
+        max: 2
         mode: NumberFirst
         why: Four minutes of 20/10 that empties the anaerobic tank.
         blocks: 8 x [rep 20s @170, easy 10s @40]
@@ -255,6 +328,7 @@ object Library {
         name: Z2 45
         region: Endurance
         minutes: 53
+        max: 3
         mode: Dial
         why: An easy aerobic ride that builds endurance without much fatigue.
         blocks: steady 45m @65
@@ -263,6 +337,7 @@ object Library {
         name: Cadence Drills
         region: Endurance
         minutes: 30
+        max: 2
         mode: Dial
         why: Easy-load spins at 100 rpm to make a quick, smooth pedal stroke feel normal again.
         blocks: 8 x [rep 1m @65 cad 100] between [easy 2m @55]
@@ -271,6 +346,7 @@ object Library {
         name: TEST Ramp
         region: Test
         minutes: 18
+        max: 1
         mode: NumberFirst
         why: One-minute steps up 20 W until you can't hold them; FTP from your last full step.
         warmup: 5m @50
@@ -280,6 +356,7 @@ object Library {
         name: TEST 20-min
         region: Test
         minutes: 40
+        max: 1
         mode: NumberFirst
         why: The classic: your best 20 minutes, with FTP set at 95% of it.
         warmup: 10m @60-90
@@ -303,7 +380,7 @@ object Library {
                 if (dupes.isNotEmpty()) throw LibraryParseException("duplicate id: ${dupes.joinToString()}")
             }
 
-    private val KEYS = setOf("id", "name", "region", "minutes", "mode", "why", "blocks", "warmup", "cooldown")
+    private val KEYS = setOf("id", "name", "region", "minutes", "max", "mode", "why", "blocks", "warmup", "cooldown")
 
     private fun parseSession(paragraph: String): LibrarySession {
         val fields = LinkedHashMap<String, String>()
@@ -335,7 +412,9 @@ object Library {
             val cool = fields["cooldown"] ?: DEFAULT_COOLDOWN
             if (cool != "none") steps += parseCoolDown(cool)
 
-            return LibrarySession(id, need("name"), region, minutes, need("why"), mode, steps)
+            val max = (fields["max"] ?: "1").toDoubleOrNull()?.takeIf { it in LibrarySession.SIZES }
+                ?: throw LibraryParseException("max must be one of ${LibrarySession.SIZES}")
+            return LibrarySession(id, need("name"), region, minutes, need("why"), mode, steps, max)
         } catch (e: LibraryParseException) {
             throw LibraryParseException("$id: ${e.message}")
         }

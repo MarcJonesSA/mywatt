@@ -231,8 +231,8 @@ class SessionActivity : AppCompatActivity() {
     }
 
     /**
-     * On the dial, the band to ride in: the rep's target Â±4% in the colour of its bar on the
-     * profile strip, or the recovery's target Â±10% in amber. A cadence rep's watts are only
+     * On the dial, the band to ride in: the rep's target ±4% in the colour of its bar on the
+     * profile strip, or the recovery's target ±10% in amber. A cadence rep's watts are only
      * a ceiling, so it gets no band, and nor do warm-up and cool-down.
      */
     private fun renderDialBand(state: SessionState) {

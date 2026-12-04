@@ -32,6 +32,12 @@ class TrainingState(context: Context) {
 
     fun takeBoost(sessionId: String, ftpWatts: Int) = prefs.edit { putInt(KEY_BOOST + sessionId, ftpWatts) }
 
+    /** The size the rider chose for [epochDay], or null to ride the plan's. */
+    fun chosenSize(epochDay: Long): Double? =
+        prefs.getFloat(KEY_SIZE + epochDay, 0f).takeIf { it > 0f }?.toDouble()
+
+    fun chooseSize(epochDay: Long, size: Double) = prefs.edit { putFloat(KEY_SIZE + epochDay, size.toFloat()) }
+
     /** The last-session day the gap question was answered for, so it is asked once per gap. */
     val gapAnsweredForDay: Long?
         get() = if (prefs.contains(KEY_GAP_FOR)) prefs.getLong(KEY_GAP_FOR, 0) else null
@@ -52,6 +58,7 @@ class TrainingState(context: Context) {
         private const val PREFS_NAME = "mywatt_training"
         private const val KEY_START = "plan_start_day"
         private const val KEY_BOOST = "boost_"
+        private const val KEY_SIZE = "size_"
         private const val KEY_GAP_FOR = "gap_answered_for_day"
         private const val KEY_GAP_REASON = "gap_reason"
         private const val KEY_EASE_FROM = "ease_from_day"

@@ -509,7 +509,8 @@ class MainActivity : AppCompatActivity() {
         if (!ActiveSession.isRunning) {
             val session = Library.byId(id) ?: return
             val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
-            ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting, boost))
+            val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).coerceAtMost(session.maxSize)
+            ActiveSession.start(session.build(settings.ftpWatts, settings.recoverySetting, boost, size))
         }
         startActivity(Intent(this, SessionActivity::class.java))
     }
@@ -539,16 +540,18 @@ class MainActivity : AppCompatActivity() {
     companion object {
         /** A [Library] session id to start as soon as this screen is up. */
         const val EXTRA_START_SESSION = "start_session"
+        private const val EXTRA_SIZE = "size"
 
         /**
          * Starts [sessionId] from this screen, which owns the ride the session runs on:
          * brought back to the top if it is already open, created (and the bike reconnected)
          * if not.
          */
-        fun startSession(context: Context, sessionId: String) {
+        fun startSession(context: Context, sessionId: String, size: Double) {
             context.startActivity(
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_START_SESSION, sessionId)
+                    .putExtra(EXTRA_SIZE, size)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             )
         }
