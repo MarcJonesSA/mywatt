@@ -207,6 +207,7 @@
     <string name="today_boost_offer">+%1$d%% today?</string>
     <string name="today_size_offer">+%1$s today?</string>
     <string name="today_rung_meta">Rung %1$d of %2$d · %3$d min · %4$s</string>
+    <string name="today_watch">Watch something</string>
     <string name="today_flat">Feeling flat?</string>
     <string name="today_flat_ease">Go 85%</string>
     <string name="today_flat_swap">Swap for easy</string>

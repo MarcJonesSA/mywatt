@@ -13,6 +13,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.net.Uri
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
@@ -526,6 +527,8 @@ class MainActivity : AppCompatActivity() {
         intent.removeExtra(EXTRA_START_SESSION)
         val resume = intent.getBooleanExtra(EXTRA_RESUME, false)
         intent.removeExtra(EXTRA_RESUME)
+        val video = intent.getStringExtra(EXTRA_VIDEO)
+        intent.removeExtra(EXTRA_VIDEO)
         if (!ActiveSession.isRunning) {
             val checkpoint = if (resume) SessionCheckpoint.read(this) else null
             val resumed = checkpoint?.resume()
@@ -545,7 +548,11 @@ class MainActivity : AppCompatActivity() {
             }
             SessionService.start(this)
         }
-        startActivity(Intent(this, SessionActivity::class.java))
+        val session = Intent(this, SessionActivity::class.java)
+        // Something to watch opens over the session screen; the session runs on in its notification.
+        val watch = video?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        if (watch != null && runCatching { startActivities(arrayOf(session, watch)) }.isSuccess) return
+        startActivity(session)
     }
 
     /**
@@ -576,16 +583,25 @@ class MainActivity : AppCompatActivity() {
         private const val EXTRA_SIZE = "size"
         private const val EXTRA_RESUME = "resume"
         private const val EXTRA_LIGHT = "light"
+        private const val EXTRA_VIDEO = "video"
 
         /**
          * Starts [sessionId] from this screen, which owns the ride the session runs on:
          * brought back to the top if it is already open, created (and the bike reconnected)
          * if not.
          */
-        fun startSession(context: Context, sessionId: String, size: Double, resume: Boolean = false, light: Light = Light.NONE) {
+        fun startSession(
+            context: Context,
+            sessionId: String,
+            size: Double,
+            resume: Boolean = false,
+            light: Light = Light.NONE,
+            video: String? = null,
+        ) {
             context.startActivity(
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_START_SESSION, sessionId)
+                    .putExtra(EXTRA_VIDEO, video)
                     .putExtra(EXTRA_SIZE, size)
                     .putExtra(EXTRA_RESUME, resume)
                     .putExtra(EXTRA_LIGHT, light.ordinal)

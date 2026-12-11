@@ -167,6 +167,29 @@
                     android:textSize="16sp"
                     app:cornerRadius="16dp" />
 
+                <!-- Something to watch on a steady ride; filled in code. -->
+                <LinearLayout
+                    android:id="@+id/watchRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/today_watch"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp" />
+
+                    <LinearLayout
+                        android:id="@+id/watchList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
                 <!-- A flat day: a quiet link that opens two choices, each starting at once. -->
                 <TextView
                     android:id="@+id/flatLink"

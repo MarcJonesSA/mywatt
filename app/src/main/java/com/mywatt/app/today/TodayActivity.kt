@@ -30,6 +30,7 @@ import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlannedDay
 import com.mywatt.app.engine.Light
 import com.mywatt.app.engine.Ladder
+import com.mywatt.app.engine.WatchList
 import com.mywatt.app.data.EntryProfile
 import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.engine.LibrarySession
@@ -182,6 +183,7 @@ class TodayActivity : AppCompatActivity() {
         binding.sizeChips.isVisible = false
         binding.flatLink.isVisible = false
         binding.flatChoices.isVisible = false
+        binding.watchRow.isVisible = false
         if (session == null) {
             binding.nameText.setText(R.string.today_rest)
             return
@@ -218,6 +220,20 @@ class TodayActivity : AppCompatActivity() {
         binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
         binding.startButton.setOnClickListener { start(session.id, size) }
         renderFlat(session, size)
+        renderWatch(session, size, minutes)
+    }
+
+    /** "Watch something" on a steady ride: a tap starts the ride with the video over it. */
+    private fun renderWatch(session: LibrarySession, size: Double, minutes: Int) {
+        val picks = WatchList.forRide(session, minutes)
+        binding.watchRow.isVisible = picks.isNotEmpty()
+        binding.watchList.removeAllViews()
+        picks.forEach { video ->
+            val row = layoutInflater.inflate(R.layout.item_watch, binding.watchList, false) as TextView
+            row.text = video.title
+            row.setOnClickListener { start(session.id, size, video = video.url) }
+            binding.watchList.addView(row)
+        }
     }
 
     /** "Feeling flat?": Go 85% of the planned session, or swap it for an easy one. Both start at once. */
@@ -259,8 +275,8 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
-    private fun start(sessionId: String, size: Double, light: Light = Light.NONE) {
-        val go = { MainActivity.startSession(this, sessionId, size, light = light) }
+    private fun start(sessionId: String, size: Double, light: Light = Light.NONE, video: String? = null) {
+        val go = { MainActivity.startSession(this, sessionId, size, light = light, video = video) }
         if (settings.isFtpSet) go() else askForFtpFirst(this, settings) { go() }
     }
 
