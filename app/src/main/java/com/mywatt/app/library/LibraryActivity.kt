@@ -5,7 +5,6 @@ import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.data.TrainingState
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.Ladder
-import com.mywatt.app.data.EntryProfile
 import com.mywatt.app.ui.confirmSession
 import com.mywatt.app.ui.showSettingsDialog
 import android.widget.TextView
@@ -84,8 +83,7 @@ class LibraryActivity : AppCompatActivity() {
             askFtp()
             return
         }
-        val trained = RiderProfile(this).entryProfile == EntryProfile.TRAINED
-        val resolved = Ladder.resolve(session.id, TrainingState(this).ladderRung(trained)) ?: return
+        val resolved = Ladder.resolve(session.id, TrainingState(this).ladderRung()) ?: return
         val size = minOf(
             Plan.defaultSize(RiderProfile(this).weeklyHours, session.id) + TrainingState(this).sizeStep(session.id),
             session.maxSize,

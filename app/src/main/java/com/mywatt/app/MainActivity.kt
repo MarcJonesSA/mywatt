@@ -44,8 +44,6 @@ import com.mywatt.app.session.SessionService
 import com.mywatt.app.engine.SessionController
 import com.mywatt.app.engine.Light
 import com.mywatt.app.engine.Ladder
-import com.mywatt.app.data.EntryProfile
-import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.ui.padForSystemBars
@@ -536,8 +534,7 @@ class MainActivity : AppCompatActivity() {
                 ActiveSession.start(resumed, checkpoint.startedAtMs)
             } else {
                 val training = TrainingState(this)
-                val trained = RiderProfile(this).entryProfile == EntryProfile.TRAINED
-                val session = Ladder.resolve(id, training.ladderRung(trained)) ?: return
+                val session = Ladder.resolve(id, training.ladderRung()) ?: return
                 val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).takeIf { it in session.sizes } ?: 1.0
                 // A flat day: "Go 85%" eases targets and the HR gate; either choice is ridden light.
                 val light = Light.entries[intent.getIntExtra(EXTRA_LIGHT, 0)]

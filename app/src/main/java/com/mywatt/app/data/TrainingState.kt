@@ -21,6 +21,7 @@ private const val DAY_MS = 86_400_000L
 class TrainingState(context: Context) {
 
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val profile = RiderProfile(context)
 
     /** The epoch day the plan started; set to [today] the first time it is asked for. */
     fun planStartDay(today: Long): Long {
@@ -54,9 +55,9 @@ class TrainingState(context: Context) {
 
     /**
      * The Threshold Ladder rung to ride next, from [Ladder.startRung] for a rider who is
-     * [trained] until a ladder has been ridden.
+     * a rider who entered as trained until a ladder has been ridden.
      */
-    fun ladderRung(trained: Boolean): Int = prefs.getInt(KEY_RUNG, Ladder.startRung(trained))
+    fun ladderRung(): Int = prefs.getInt(KEY_RUNG, Ladder.startRung(profile.entryProfile == EntryProfile.TRAINED))
 
     /** The start time of the last ladder ride already counted, so each moves the rung once. */
     val ladderCountedAtMs: Long get() = prefs.getLong(KEY_RUNG_COUNTED, 0)

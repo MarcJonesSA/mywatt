@@ -10,7 +10,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.mywatt.app.MainActivity
 import com.mywatt.app.R
-import com.mywatt.app.data.EntryProfile
 import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.data.RiderSettings
 import com.mywatt.app.data.TrainingState
@@ -100,8 +99,7 @@ class PlanActivity : AppCompatActivity() {
     }
 
     private fun sessionRow(day: PlannedDay): LinearLayout {
-        val rung = training.ladderRung(profile.entryProfile == EntryProfile.TRAINED)
-        val session = Ladder.resolve(day.sessionId!!, rung)!!
+        val session = Ladder.resolve(day.sessionId!!, training.ladderRung())!!
         val size = minOf(day.size + training.sizeStep(session.id), session.maxSize)
         val row = layoutInflater.inflate(R.layout.item_list_row, binding.planList, false) as LinearLayout
         (row.layoutParams as ViewGroup.MarginLayoutParams).marginStart = (16 * resources.displayMetrics.density).toInt()

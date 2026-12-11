@@ -31,7 +31,6 @@ import com.mywatt.app.engine.PlannedDay
 import com.mywatt.app.engine.Light
 import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.WatchList
-import com.mywatt.app.data.EntryProfile
 import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Progression
@@ -129,7 +128,7 @@ class TodayActivity : AppCompatActivity() {
         val weekStart = weekStart(today)
         val planned = Plan.generate(profile.entryProfile, profile.weeklyHours, start, ((weekStart - start) / 7 + 1).toInt())
         val week = Plan.easeBack(planned, training.easeFromDay, training.easeUntilDay).filter { it.epochDay >= weekStart }
-        binding.dateText.text = format(today, "EEEE d MMMM")
+        binding.dateText.text = formatEpochDay(today, "EEEE d MMMM")
         val day = week.first { it.epochDay == today }
         lifecycleScope.launch {
             val (doneTimes, lastReps) = withContext(Dispatchers.IO) {
@@ -152,7 +151,6 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
-    private val trained: Boolean get() = profile.entryProfile == EntryProfile.TRAINED
 
     /**
      * Moves the ladder once for each ladder ride: up a rung if every rep was green and it
@@ -164,14 +162,13 @@ class TodayActivity : AppCompatActivity() {
         val day = localEpochDay(startedAt)
         val weekStart = weekStart(day)
         val upThisWeek = training.ladderAdvancedOnDay?.let { it in weekStart until weekStart + 7 } == true
-        val rung = training.ladderRung(trained)
+        val rung = training.ladderRung()
         training.countLadder(startedAt, day, rung, Ladder.next(rung, ride.repResults, upThisWeek))
     }
 
     private fun renderCard(day: PlannedDay, done: Boolean, lastReps: List<RepResult>?) {
         binding.blockText.text = getString(R.string.today_block, day.blockName, day.weekInBlock, day.blockWeeks)
-        val rung = training.ladderRung(trained)
-        val session = day.sessionId?.let { Ladder.resolve(it, rung) }
+        val session = day.sessionId?.let { Ladder.resolve(it, training.ladderRung()) }
         binding.metaText.isVisible = session != null
         binding.whyText.isVisible = session != null
         binding.startButton.isVisible = session != null
@@ -300,8 +297,8 @@ class TodayActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 if (bold) typeface = Typeface.DEFAULT_BOLD
             }
-            cell.addView(text(format(day.epochDay, "EEEEE"), 12f, secondary))
-            cell.addView(text(format(day.epochDay, "d"), 16f, primary, bold = day.epochDay == today))
+            cell.addView(text(formatEpochDay(day.epochDay, "EEEEE"), 12f, secondary))
+            cell.addView(text(formatEpochDay(day.epochDay, "d"), 16f, primary, bold = day.epochDay == today))
             val mark = when {
                 done -> text("✓", 18f, ContextCompat.getColor(this, R.color.zone_2), bold = true)
                 day.isRest -> text("–", 18f, secondary)
@@ -309,7 +306,7 @@ class TodayActivity : AppCompatActivity() {
             }
             cell.addView(mark)
             cell.contentDescription = listOfNotNull(
-                format(day.epochDay, "EEEE"),
+                formatEpochDay(day.epochDay, "EEEE"),
                 when {
                     done -> getString(R.string.today_done)
                     day.isRest -> getString(R.string.today_rest_short)
@@ -320,5 +317,5 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
-    private fun format(epochDay: Long, pattern: String): String = formatEpochDay(epochDay, pattern)
+
 }

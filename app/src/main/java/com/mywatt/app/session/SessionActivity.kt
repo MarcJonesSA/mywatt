@@ -15,7 +15,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
-import android.widget.TextView
 import androidx.core.view.isVisible
 import com.mywatt.app.engine.Easy
 import com.mywatt.app.bluetooth.HeartRateMonitor
@@ -217,7 +216,14 @@ class SessionActivity : AppCompatActivity() {
         // No strap: the card greys out until one connects.
         readouts.hrCard.alpha = if (strapUp) 1f else NO_STRAP_ALPHA
         readouts.hrValue.text = if (strapUp) hr?.toString() ?: none else getString(R.string.hr_no_strap)
-        renderStrapBattery(readouts.hrBattery, strap.battery.value.takeIf { strapUp })
+        // The strap's battery under the value: a quiet "80%", or a red warning at 10% or less.
+        val battery = strap.battery.value.takeIf { strapUp }
+        readouts.hrBattery.isVisible = battery != null
+        if (battery != null) {
+            val low = battery <= HeartRateMonitor.BATTERY_LOW_PERCENT
+            readouts.hrBattery.text = getString(if (low) R.string.hr_battery_low else R.string.hr_battery, battery)
+            readouts.hrBattery.setTextColor(ContextCompat.getColor(this, if (low) R.color.zone_6 else R.color.text_secondary))
+        }
         readouts.hrValue.setTextColor(
             ContextCompat.getColor(
                 this,
@@ -352,14 +358,6 @@ class SessionActivity : AppCompatActivity() {
     private fun bandColor(band: Band): Int = ResultsTable.bandColor(this, band)
 
 
-    /** The strap's battery under the HR value: a quiet "80%", or a red warning at 10% or less. */
-    private fun renderStrapBattery(view: TextView, percent: Int?) {
-        view.isVisible = percent != null
-        if (percent == null) return
-        val low = percent <= HeartRateMonitor.BATTERY_LOW_PERCENT
-        view.text = getString(if (low) R.string.hr_battery_low else R.string.hr_battery, percent)
-        view.setTextColor(ContextCompat.getColor(this, if (low) R.color.zone_6 else R.color.text_secondary))
-    }
 
     companion object {
         /** How strongly a greyed-out card (no strap) still shows. */
