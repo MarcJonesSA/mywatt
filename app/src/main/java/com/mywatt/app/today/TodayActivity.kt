@@ -163,8 +163,8 @@ class TodayActivity : AppCompatActivity() {
         }
         binding.nameText.text = session.name
         val planned = minOf(day.size + training.sizeStep(session.id), session.maxSize)
-        val size = training.chosenSize(day.epochDay)?.takeIf { it <= session.maxSize } ?: planned
-        val meta = getString(R.string.today_meta, Library.sizeLabel(size), session.minutes(size, settings.ftpWatts), session.region.label)
+        val size = training.chosenSize(day.epochDay)?.takeIf { it in session.sizes } ?: planned
+        val meta = getString(R.string.today_meta, session.sizeLabel(size), session.minutes(size, settings.ftpWatts), session.region.label)
         binding.sizeChips.isVisible = true
         binding.sizeChips.showSizeChips(session, size) { picked ->
             training.chooseSize(day.epochDay, picked)

@@ -52,7 +52,26 @@ data class LibrarySession(
     val blocks: List<Step>,
     /** The largest [SIZES] entry it may be ridden at. */
     val maxSize: Double = 1.0,
+    /** Long-ride lengths in hours of steady riding, for a session that is one steady block. */
+    val longRideHours: List<Double> = emptyList(),
 ) {
+    /** The steady block's length, for a session that is one; null otherwise. */
+    private val steadySeconds: Int?
+        get() = blocks.filterIsInstance<RepStep>().singleOrNull()?.takeIf { it.kind == RepKind.STEADY }?.seconds
+
+    /**
+     * Every size it may be ridden at: [SIZES] up to [maxSize], then its long rides as the
+     * multiple of the steady block that rides that many hours.
+     */
+    val sizes: List<Double>
+        get() = SIZES.filter { it <= maxSize } + longRideHours.map { it * 3600 / steadySeconds!! }
+
+    /** "1.5×", or "2 h" for a long ride. */
+    fun sizeLabel(size: Double): String {
+        val hours = longRideHours.getOrNull(sizes.indexOf(size) - SIZES.count { it <= maxSize })
+        return if (hours != null) Library.formatNumber(hours) + " h" else Library.sizeLabel(size)
+    }
+
     /** Which FTP test this is, if any: a ramp makes it the ramp test, a self-paced effort the 20-minute test. */
     val ftpTest: FtpTest?
         get() = when {
@@ -64,12 +83,16 @@ data class LibrarySession(
     /**
      * The blocks at [size]: the warm-up, the base set ridden [size] times (a half is the
      * first half of its reps; a set of one rep rides it at half length) with an easy
-     * [SET_BREAK_SECONDS] between sets, then the cool-down. Targets never change; sets
+     * [SET_BREAK_SECONDS] between sets, then the cool-down. A session that is one steady
+     * block just rides it [size] times as long, with no sets. Targets never change; sets
      * are numbered across the whole session.
      */
     fun steps(size: Double = 1.0): List<Step> {
-        require(size in SIZES && size <= maxSize) { "$id cannot be ridden at $size×" }
+        require(size in sizes) { "$id cannot be ridden at $size×" }
         if (size == 1.0) return blocks
+        if (steadySeconds != null) {
+            return blocks.map { if (it is RepStep) it.copy(seconds = (it.seconds * size).roundToInt()) else it }
+        }
         val warm = blocks.takeWhile { it is WarmUpStep }
         val cool = blocks.takeLastWhile { it is CoolDownStep }
         val set = blocks.subList(warm.size, blocks.size - cool.size)
@@ -88,7 +111,6 @@ data class LibrarySession(
 
     private fun firstHalf(set: List<Step>): List<Step> {
         val reps = set.count { it is RepStep }
-        if (reps == 1) return set.map { if (it is RepStep) it.copy(seconds = it.seconds / 2) else it }
         val keep = (reps + 1) / 2
         var seen = 0
         val end = set.indexOfFirst { it is RepStep && ++seen == keep }
@@ -167,7 +189,8 @@ class LibraryParseException(message: String) : IllegalArgumentException(message)
  *
  * Format: one session per paragraph, one `key: value` per line. Keys: id, name, region,
  * mode (Dial or NumberFirst), why, blocks; and optionally max (the largest size
- * it may be ridden at, default 1), warmup and cooldown, which default to `5m @55` and
+ * it may be ridden at, default 1), long (long-ride hours for a one-steady-block
+ * session, e.g. `2 2.5 3`), warmup and cooldown, which default to `5m @55` and
  * `3m @50` (`none` drops them).
  *
  * Blocks are comma-separated:
@@ -191,7 +214,10 @@ object Library {
     const val NOMINAL_FTP = 200
 
     /** "1×", "1.5×". */
-    fun sizeLabel(size: Double): String = (if (size % 1.0 == 0.0) size.toInt().toString() else size.toString()) + "×"
+    fun sizeLabel(size: Double): String = formatNumber(size) + "×"
+
+    /** 2.0 reads "2", 2.5 reads "2.5". */
+    fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
 
     private const val DEFAULT_WARMUP = "5m @55"
     private const val DEFAULT_COOLDOWN = "3m @50"
@@ -315,6 +341,7 @@ object Library {
         max: 3
         mode: Dial
         why: An easy aerobic ride that builds endurance without much fatigue.
+        long: 2 2.5 3
         blocks: steady 45m @65
 
         id: cadence-drills
@@ -361,7 +388,7 @@ object Library {
                 if (dupes.isNotEmpty()) throw LibraryParseException("duplicate id: ${dupes.joinToString()}")
             }
 
-    private val KEYS = setOf("id", "name", "region", "max", "mode", "why", "blocks", "warmup", "cooldown")
+    private val KEYS = setOf("id", "name", "region", "max", "long", "mode", "why", "blocks", "warmup", "cooldown")
 
     private fun parseSession(paragraph: String): LibrarySession {
         val fields = LinkedHashMap<String, String>()
@@ -393,7 +420,14 @@ object Library {
 
             val max = (fields["max"] ?: "1").toDoubleOrNull()?.takeIf { it in LibrarySession.SIZES }
                 ?: throw LibraryParseException("max must be one of ${LibrarySession.SIZES}")
-            return LibrarySession(id, need("name"), region, need("why"), mode, steps, max)
+            val long = fields["long"]?.split(" ")?.map {
+                it.toDoubleOrNull()?.takeIf { h -> h > 0 } ?: throw LibraryParseException("long must be hours, e.g. 2 2.5")
+            }.orEmpty()
+            val session = LibrarySession(id, need("name"), region, need("why"), mode, steps, max, long)
+            if (long.isNotEmpty() && session.blocks.filterIsInstance<RepStep>().singleOrNull()?.kind != RepKind.STEADY) {
+                throw LibraryParseException("long rides need a session of one steady block")
+            }
+            return session
         } catch (e: LibraryParseException) {
             throw LibraryParseException("$id: ${e.message}")
         }

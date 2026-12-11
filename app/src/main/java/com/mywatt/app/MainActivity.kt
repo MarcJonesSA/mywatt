@@ -519,7 +519,7 @@ class MainActivity : AppCompatActivity() {
             } else {
                 val session = Library.byId(id) ?: return
                 val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
-                val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).coerceAtMost(session.maxSize)
+                val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).takeIf { it in session.sizes } ?: 1.0
                 ActiveSession.start(SessionController(session.build(settings.ftpWatts, settings.recoverySetting, boost, size)))
             }
             SessionService.start(this)

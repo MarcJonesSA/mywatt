@@ -47,10 +47,10 @@ class TrainingState(context: Context) {
     val progressedOnDay: Long? get() = if (prefs.contains(KEY_PROGRESSED_ON)) prefs.getLong(KEY_PROGRESSED_ON, 0) else null
 
     /** The size the rider chose for [epochDay], or null to ride the plan's. */
-    fun chosenSize(epochDay: Long): Double? =
-        prefs.getFloat(KEY_SIZE + epochDay, 0f).takeIf { it > 0f }?.toDouble()
+    fun chosenSize(epochDay: Long): Double? = prefs.getString(KEY_SIZE + epochDay, null)?.toDoubleOrNull()
 
-    fun chooseSize(epochDay: Long, size: Double) = prefs.edit { putFloat(KEY_SIZE + epochDay, size.toFloat()) }
+    /** Kept as text so a long ride's size (a fraction like 8/3) comes back exactly. */
+    fun chooseSize(epochDay: Long, size: Double) = prefs.edit { putString(KEY_SIZE + epochDay, size.toString()) }
 
     /** The last-session day the gap question was answered for, so it is asked once per gap. */
     val gapAnsweredForDay: Long?
@@ -72,7 +72,7 @@ class TrainingState(context: Context) {
         private const val PREFS_NAME = "mywatt_training"
         private const val KEY_START = "plan_start_day"
         private const val KEY_BOOST = "boost_"
-        private const val KEY_SIZE = "size_"
+        private const val KEY_SIZE = "chosen_size_"
         private const val KEY_SIZE_STEP = "size_step_"
         private const val KEY_PROGRESSED_ON = "progressed_on_day"
         private const val KEY_GAP_FOR = "gap_answered_for_day"

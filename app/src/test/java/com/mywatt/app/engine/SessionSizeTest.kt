@@ -46,8 +46,23 @@ class SessionSizeTest {
     }
 
     @Test
-    fun `half of a one-rep set rides it at half length`() {
-        assertEquals(listOf(45 * 60, 45 * 60 / 2), reps("z2-45", 1.5).map { it.seconds })
+    fun `a steady ride stretches its one block, with no sets`() {
+        assertEquals(listOf(45 * 90), reps("z2-45", 1.5).map { it.seconds })
+        assertEquals(0, session("z2-45").build(200, size = 3.0).blocks.count { it is Easy })
+    }
+
+    @Test
+    fun `Z2 45 also rides two to three hours of steady`() {
+        val z2 = session("z2-45")
+        val long = z2.sizes.drop(LibrarySession.SIZES.size)
+        assertEquals(listOf("2 h", "2.5 h", "3 h"), long.map { z2.sizeLabel(it) })
+        assertEquals(listOf(7200, 9000, 10800), long.map { reps("z2-45", it).single().seconds })
+        assertEquals("1.5×", z2.sizeLabel(1.5))
+    }
+
+    @Test
+    fun `no other session goes above 3x`() {
+        Library.sessions.filter { it.id != "z2-45" }.forEach { assertTrue(it.id, it.sizes.all { s -> s <= 3.0 }) }
     }
 
     @Test

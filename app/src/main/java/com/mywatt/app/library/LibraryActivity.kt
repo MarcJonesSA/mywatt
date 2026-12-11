@@ -100,7 +100,7 @@ class LibraryActivity : AppCompatActivity() {
             append("\n")
             append(targetSummary(built.blocks))
             append("\n")
-            append(getString(R.string.library_confirm_size, Library.sizeLabel(size), session.minutes(size, ftp)))
+            append(getString(R.string.library_confirm_size, session.sizeLabel(size), session.minutes(size, ftp)))
             if (built.blocks.any { it is com.mywatt.app.engine.Recovery }) {
                 append("\n")
                 append(getString(R.string.library_confirm_recovery, settings.recoverySetting.label))
