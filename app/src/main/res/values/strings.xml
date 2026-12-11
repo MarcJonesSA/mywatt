@@ -16,6 +16,15 @@
     <string name="gear_unknown">Gear --</string>
     <string name="hr_value">HR %1$d</string>
     <string name="hr_unknown">HR --</string>
+    <string name="hr_no_strap">no strap</string>
+    <string name="hr_no_strap_line">HR · no strap</string>
+    <string name="hr_battery">%1$d%%</string>
+    <string name="hr_battery_low">Strap battery %1$d%%</string>
+    <string name="status_bike_ok">Bike ✓</string>
+    <string name="status_strap_ok">Strap ✓</string>
+    <string name="status_strap_connecting">Strap …</string>
+    <string name="status_strap_missing">Strap — not found</string>
+    <string name="status_pair">%1$s · %2$s</string>
     <string name="recovery_live">Recovery · HR %1$s · %2$d s</string>
     <string name="recovery_value">Recovery %1$s in 60 s</string>
     <string name="recovery_both">Recovery %1$s / %2$s</string>
@@ -42,7 +51,6 @@
     <string name="status_idle">Not connected</string>
     <string name="status_scanning">Scanning for your Wattbike…</string>
     <string name="status_connecting">Connecting to %1$s…</string>
-    <string name="status_connected">Connected to %1$s</string>
     <string name="status_reconnecting">Reconnecting to %1$s…</string>
     <string name="status_waiting_for_data">Connected - start pedalling</string>
 

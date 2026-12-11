@@ -15,8 +15,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import android.widget.TextView
 import androidx.core.view.isVisible
 import com.mywatt.app.engine.Easy
+import com.mywatt.app.bluetooth.HeartRateMonitor
+import com.mywatt.app.bluetooth.HeartRateState
+import com.mywatt.app.ride.Ride
 import com.mywatt.app.engine.SessionProfile
 import com.mywatt.app.ui.SessionProfileView
 import kotlin.math.roundToInt
@@ -208,7 +212,12 @@ class SessionActivity : AppCompatActivity() {
         val readouts = binding.readouts
         val none = getString(R.string.no_reading)
         val hr = live?.hrBpm
-        readouts.hrValue.text = hr?.toString() ?: none
+        val strap = Ride.get(this).bluetooth.heartRate
+        val strapUp = strap.state.value is HeartRateState.Connected
+        // No strap: the card greys out until one connects.
+        readouts.hrCard.alpha = if (strapUp) 1f else NO_STRAP_ALPHA
+        readouts.hrValue.text = if (strapUp) hr?.toString() ?: none else getString(R.string.hr_no_strap)
+        renderStrapBattery(readouts.hrBattery, strap.battery.value.takeIf { strapUp })
         readouts.hrValue.setTextColor(
             ContextCompat.getColor(
                 this,
@@ -343,7 +352,19 @@ class SessionActivity : AppCompatActivity() {
     private fun bandColor(band: Band): Int = ResultsTable.bandColor(this, band)
 
 
+    /** The strap's battery under the HR value: a quiet "80%", or a red warning at 10% or less. */
+    private fun renderStrapBattery(view: TextView, percent: Int?) {
+        view.isVisible = percent != null
+        if (percent == null) return
+        val low = percent <= HeartRateMonitor.BATTERY_LOW_PERCENT
+        view.text = getString(if (low) R.string.hr_battery_low else R.string.hr_battery, percent)
+        view.setTextColor(ContextCompat.getColor(this, if (low) R.color.zone_6 else R.color.text_secondary))
+    }
+
     companion object {
+        /** How strongly a greyed-out card (no strap) still shows. */
+        private const val NO_STRAP_ALPHA = 0.4f
+
         /** How strongly the band colour shows through the background during a rep. */
         private const val BAND_TINT = 0.28f
 

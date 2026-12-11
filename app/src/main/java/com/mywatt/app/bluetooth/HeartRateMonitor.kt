@@ -67,6 +67,23 @@ class HeartRateMonitor(
     private val _sample = MutableStateFlow<HeartRateSample?>(null)
     val sample: StateFlow<HeartRateSample?> = _sample.asStateFlow()
 
+    /** The strap's battery in percent (Battery Service, read only), or null until read. */
+    private val _battery = MutableStateFlow<Int?>(null)
+    val battery: StateFlow<Int?> = _battery.asStateFlow()
+
+    /** Re-reads the battery every [BATTERY_READ_MS] while connected; reads only, never writes. */
+    private val batteryRead = Runnable {
+        gatt?.let { g ->
+            g.getService(BATTERY_SERVICE)?.getCharacteristic(BATTERY_LEVEL)?.let { runCatching { g.readCharacteristic(it) } }
+        }
+        scheduleBatteryRead()
+    }
+
+    private fun scheduleBatteryRead() {
+        handler.removeCallbacks(batteryRead)
+        handler.postDelayed(batteryRead, BATTERY_READ_MS)
+    }
+
     private var gatt: BluetoothGatt? = null
     private var connectAttempt = 0
     private var disconnectRequested = false
@@ -130,6 +147,8 @@ class HeartRateMonitor(
      * nothing open or with a link that has already dropped.
      */
     private fun dropGatt() {
+        handler.removeCallbacks(batteryRead)
+        _battery.value = null
         val hadGatt = gatt != null
         gatt?.let { release(it) }
         gatt = null
@@ -190,6 +209,30 @@ class HeartRateMonitor(
             _state.value = HeartRateState.Connected(preferredName)
         }
 
+        // The HR notification is set up first; the first battery read waits for it to finish,
+        // as a GATT link runs one request at a time.
+        override fun onDescriptorWrite(gatt: BluetoothGatt, descriptor: BluetoothGattDescriptor, status: Int) {
+            handler.post { if (gatt === this@HeartRateMonitor.gatt) batteryRead.run() }
+        }
+
+        override fun onCharacteristicRead(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray,
+            status: Int,
+        ) {
+            if (characteristic.uuid == BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) publishBattery(value)
+        }
+
+        @Deprecated("Superseded by the four-argument overload on API 33+")
+        @Suppress("DEPRECATION")
+        override fun onCharacteristicRead(gatt: BluetoothGatt, characteristic: BluetoothGattCharacteristic, status: Int) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+            if (characteristic.uuid == BATTERY_LEVEL && status == BluetoothGatt.GATT_SUCCESS) {
+                publishBattery(characteristic.value ?: return)
+            }
+        }
+
         // API 33+ delivers the payload as an argument; below that it lives on the characteristic.
         override fun onCharacteristicChanged(
             gatt: BluetoothGatt,
@@ -213,6 +256,11 @@ class HeartRateMonitor(
     private fun publish(payload: ByteArray) {
         val parsed = HeartRateParser.parse(payload) ?: return
         _sample.value = HeartRateSample(parsed, SystemClock.elapsedRealtime())
+    }
+
+    private fun publishBattery(value: ByteArray) {
+        val percent = value.firstOrNull()?.toInt()?.and(0xFF)?.takeIf { it <= 100 } ?: return
+        handler.post { _battery.value = percent }
     }
 
     /** The strap is not usable: drop it cleanly and stop trying. */
@@ -279,5 +327,11 @@ class HeartRateMonitor(
         private val HEART_RATE_MEASUREMENT: UUID =
             UUID.fromString(HeartRateParser.HEART_RATE_MEASUREMENT_UUID)
         private val CCCD: UUID = UUID.fromString(FTMSParser.CCCD_UUID)
+        private val BATTERY_SERVICE: UUID = UUID.fromString("0000180f-0000-1000-8000-00805f9b34fb")
+        private val BATTERY_LEVEL: UUID = UUID.fromString("00002a19-0000-1000-8000-00805f9b34fb")
+        private const val BATTERY_READ_MS = 10 * 60_000L
+
+        /** At or under this the HR card warns that the strap's battery is low. */
+        const val BATTERY_LOW_PERCENT = 10
     }
 }

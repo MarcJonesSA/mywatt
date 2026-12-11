@@ -27,6 +27,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.mywatt.app.bluetooth.BluetoothManager
 import com.mywatt.app.bluetooth.ConnectionState
 import com.mywatt.app.bluetooth.DeviceKind
+import com.mywatt.app.bluetooth.HeartRateMonitor
 import com.mywatt.app.bluetooth.HeartRateState
 import com.mywatt.app.bluetooth.ScannedDevice
 import com.mywatt.app.data.PowerSmoother
@@ -225,7 +226,7 @@ class MainActivity : AppCompatActivity() {
             is ConnectionState.Scanning -> getString(R.string.status_scanning)
             is ConnectionState.DevicesFound -> getString(R.string.picker_title)
             is ConnectionState.Connecting -> getString(R.string.status_connecting, state.deviceName)
-            is ConnectionState.Connected -> getString(R.string.status_connected, state.deviceName)
+            is ConnectionState.Connected -> bikeAndStrap()
             is ConnectionState.Reconnecting ->
                 getString(R.string.status_reconnecting, state.deviceName)
             is ConnectionState.Error -> state.message
@@ -422,9 +423,12 @@ class MainActivity : AppCompatActivity() {
         // Heart rate: "HR --" without a strap or a fresh reading, dimmed when the strap has
         // lost skin contact.
         val hr = ride.currentHeartRate(now)
-        binding.hrValue.text = hr
-            ?.let { getString(R.string.hr_value, it.bpm) }
-            ?: getString(R.string.hr_unknown)
+        val battery = bluetooth.heartRate.battery.value
+        binding.hrValue.text = when {
+            bluetooth.heartRate.state.value !is HeartRateState.Connected -> getString(R.string.hr_no_strap_line)
+            hr == null -> getString(R.string.hr_unknown)
+            else -> getString(R.string.hr_value, hr.bpm)
+        } + (battery?.let { " · " + getString(if (it <= HeartRateMonitor.BATTERY_LOW_PERCENT) R.string.hr_battery_low else R.string.hr_battery, it) } ?: "")
         binding.hrValue.setTextColor(
             ContextCompat.getColor(
                 this,
@@ -446,12 +450,18 @@ class MainActivity : AppCompatActivity() {
         // A connected trainer that has gone quiet means the rider has stopped pedalling.
         val state = bluetooth.connectionState.value
         if (state is ConnectionState.Connected) {
-            binding.statusText.text = if (fresh) {
-                getString(R.string.status_connected, state.deviceName)
-            } else {
-                getString(R.string.status_waiting_for_data)
-            }
+            binding.statusText.text = if (fresh) bikeAndStrap() else getString(R.string.status_waiting_for_data)
         }
+    }
+
+    /** "Bike ✓ · Strap ✓", "Bike ✓ · Strap — not found" and so on, for a connected bike. */
+    private fun bikeAndStrap(): String {
+        val strap = when (bluetooth.heartRate.state.value) {
+            is HeartRateState.Connected -> R.string.status_strap_ok
+            is HeartRateState.Connecting, is HeartRateState.Reconnecting -> R.string.status_strap_connecting
+            else -> R.string.status_strap_missing
+        }
+        return getString(R.string.status_pair, getString(R.string.status_bike_ok), getString(strap))
     }
 
     private fun renderZone(watts: Int?) {
