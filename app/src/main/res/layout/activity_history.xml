@@ -44,4 +44,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical" />
     </ScrollView>
+
+    <include
+        android:id="@+id/nav"
+        layout="@layout/bottom_nav" />
 </LinearLayout>

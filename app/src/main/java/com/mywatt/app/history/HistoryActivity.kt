@@ -12,6 +12,8 @@ import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.data.history.SessionRecord
 import com.mywatt.app.databinding.ActivityHistoryBinding
 import com.mywatt.app.ui.padForSystemBars
+import com.mywatt.app.ui.Tab
+import com.mywatt.app.ui.setupBottomNav
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -28,6 +30,7 @@ class HistoryActivity : AppCompatActivity() {
         binding = ActivityHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
         binding.root.padForSystemBars()
+        setupBottomNav(binding.nav, Tab.HISTORY) {}
     }
 
     override fun onStart() {

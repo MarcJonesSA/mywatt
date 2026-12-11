@@ -46,6 +46,16 @@
     </style>
 
     <!-- The home screen's Quick Ride / Library / History / Settings buttons. -->
+    <style name="NavItem">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/text_secondary</item>
+        <item name="android:background">?attr/selectableItemBackground</item>
+    </style>
+
     <style name="HomeButton" parent="Widget.Material3.Button.TonalButton">
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">52dp</item>

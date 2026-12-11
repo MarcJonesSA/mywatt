@@ -21,6 +21,16 @@ data class PlannedDay(
     val isRest: Boolean get() = sessionId == null
 }
 
+/**
+ * One block of the plan for the Plan tab: its [days] in order, and each session it rides
+ * once, as the first day it is planned (so with its planned size).
+ */
+data class PlanBlock(val name: String, val days: List<PlannedDay>) {
+    val firstDay: Long get() = days.first().epochDay
+    val weeks: Int get() = days.first().blockWeeks
+    val sessions: List<PlannedDay> get() = days.filter { it.sessionId != null }.distinctBy { it.sessionId }
+}
+
 /** A flat day's choice: the planned session eased, or swapped for an easy one. Both are light. */
 enum class Light { NONE, EASED, SWAPPED }
 
@@ -202,6 +212,32 @@ object Plan {
             !boosted -> Progression.TARGET
             else -> null
         }
+    }
+
+    /** [days] cut into blocks: a new one starts wherever the block name changes or its weeks restart. */
+    fun blocks(days: List<PlannedDay>): List<PlanBlock> {
+        val out = ArrayList<PlanBlock>()
+        var current = ArrayList<PlannedDay>()
+        days.forEach { day ->
+            val prev = current.lastOrNull()
+            if (prev != null && (day.blockName != prev.blockName || day.weekInBlock < prev.weekInBlock)) {
+                out += PlanBlock(prev.blockName, current)
+                current = ArrayList()
+            }
+            current += day
+        }
+        if (current.isNotEmpty()) out += PlanBlock(current.first().blockName, current)
+        return out
+    }
+
+    /** What a block does for the rider, in one line. */
+    fun adaptation(blockName: String): String = when (blockName) {
+        "Base" -> "Aerobic engine and pedalling force: more watts for the same effort."
+        "Anaerobic" -> "Short, very hard efforts: a bigger punch that recovers faster."
+        "VO2" -> "Time near your ceiling: a higher VO2max lifts everything under it."
+        "Threshold" -> "Longer at threshold: hold more watts for longer, a rung a week."
+        "Re-entry" -> "Back to riding regularly: easy aerobic work and cadence first."
+        else -> "An easy week to get the legs turning again."
     }
 
     /** "Go 85%": rep targets down by this share. */

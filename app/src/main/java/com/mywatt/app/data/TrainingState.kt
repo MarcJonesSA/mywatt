@@ -10,6 +10,11 @@ import java.util.TimeZone
 /** Days since 1970-01-01 in the phone's time zone, for the wall-clock time [ms]. */
 fun localEpochDay(ms: Long): Long = Math.floorDiv(ms + TimeZone.getDefault().getOffset(ms), DAY_MS)
 
+/** [epochDay] formatted with [pattern]; epoch days are UTC midnights, so formatted in UTC. */
+fun formatEpochDay(epochDay: Long, pattern: String): String =
+    java.text.SimpleDateFormat(pattern, java.util.Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(java.util.Date(epochDay * DAY_MS))
+
 private const val DAY_MS = 86_400_000L
 
 /** Where the rider is in the plan, backed by SharedPreferences. */

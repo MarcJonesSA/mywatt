@@ -218,6 +218,8 @@ data class Session(
     val light: Boolean = false,
     /** The [Ladder] rung, 0 for any other session; so a resumed ladder is the same rung. */
     val rung: Int = 0,
+    /** Started from the Plan tab or the library rather than Today: a free ride that ticks no day. */
+    val offPlan: Boolean = false,
 ) {
 
     init {

@@ -59,8 +59,8 @@ abstract class HistoryDao {
     @Query("SELECT * FROM session_results ORDER BY startedAtMs DESC, id DESC")
     abstract suspend fun sessions(): List<SessionRecord>
 
-    /** Start times of every session ridden to the end, for ticking off days. */
-    @Query("SELECT startedAtMs FROM session_results WHERE completed = 1")
+    /** Start times of every planned session ridden to the end, for ticking off days. */
+    @Query("SELECT startedAtMs FROM session_results WHERE completed = 1 AND offPlan = 0")
     abstract suspend fun completedStartTimes(): List<Long>
 
     /** The latest time [sessionId] was ridden to the end at full weight (not light), or null if never. */
@@ -86,7 +86,7 @@ abstract class HistoryDao {
 }
 
 /** The training history: one row per session, one per rep. */
-@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 5, exportSchema = false)
+@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 6, exportSchema = false)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
 
@@ -102,13 +102,20 @@ abstract class HistoryDatabase : RoomDatabase() {
         /** Opens the database in [fileName]; [get] for the app's own history. */
         fun open(context: Context, fileName: String): HistoryDatabase =
             Room.databaseBuilder(context.applicationContext, HistoryDatabase::class.java, fileName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build()
 
         /** Version 5 marks sessions ridden light on a flat day. */
         val MIGRATION_4_5 = object : Migration(4, 5) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `session_results` ADD COLUMN `light` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        /** Version 6 marks sessions started off-plan. */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `session_results` ADD COLUMN `offPlan` INTEGER NOT NULL DEFAULT 0")
             }
         }
 

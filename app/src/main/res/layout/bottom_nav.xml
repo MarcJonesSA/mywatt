@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The bottom nav on Today, Plan and History: four labels, the current one lit. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:paddingTop="8dp">
+
+    <TextView
+        android:id="@+id/navToday"
+        style="@style/NavItem"
+        android:text="@string/nav_today" />
+
+    <TextView
+        android:id="@+id/navPlan"
+        style="@style/NavItem"
+        android:text="@string/nav_plan" />
+
+    <TextView
+        android:id="@+id/navHistory"
+        style="@style/NavItem"
+        android:text="@string/action_history" />
+
+    <TextView
+        android:id="@+id/navSettings"
+        style="@style/NavItem"
+        android:text="@string/today_settings" />
+</LinearLayout>

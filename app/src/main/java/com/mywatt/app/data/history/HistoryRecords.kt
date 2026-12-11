@@ -31,6 +31,9 @@ data class SessionRecord(
     /** Ridden light on a flat day (since version 5); never offers progression. */
     @ColumnInfo(defaultValue = "0")
     val light: Boolean = false,
+    /** Started off-plan (since version 6); never ticks a day. */
+    @ColumnInfo(defaultValue = "0")
+    val offPlan: Boolean = false,
 )
 
 /** One rep of a [SessionRecord]; mirrors [RepResult]. */
@@ -111,6 +114,7 @@ fun SessionResult.toRecord(startedAtMs: Long, endedAtMs: Long): SessionRecord = 
     verdict = verdict,
     ftpEstimate = ftpEstimate,
     light = light,
+    offPlan = offPlan,
 )
 
 fun RepResult.toRecord(sessionRecordId: Long): RepRecord = RepRecord(

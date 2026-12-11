@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home: today's planned session, this week's strip, and the way to everything else. The
-     middle scrolls; the four buttons stay pinned above the navigation bar. -->
+     middle scrolls; Quick Ride and the bottom nav stay pinned above the navigation bar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -255,32 +255,10 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/quickRideButton"
             style="@style/HomeButton"
-            android:layout_marginEnd="6dp"
             android:text="@string/today_quick_ride" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/libraryButton"
-            style="@style/HomeButton"
-            android:layout_marginStart="6dp"
-            android:text="@string/today_library" />
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingTop="8dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/historyButton"
-            style="@style/HomeButton"
-            android:layout_marginEnd="6dp"
-            android:text="@string/action_history" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/settingsButton"
-            style="@style/HomeButton"
-            android:layout_marginStart="6dp"
-            android:text="@string/today_settings" />
-    </LinearLayout>
+    <include
+        android:id="@+id/nav"
+        layout="@layout/bottom_nav" />
 </LinearLayout>

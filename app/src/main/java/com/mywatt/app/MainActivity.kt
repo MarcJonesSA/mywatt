@@ -543,7 +543,8 @@ class MainActivity : AppCompatActivity() {
                 val light = Light.entries[intent.getIntExtra(EXTRA_LIGHT, 0)]
                 val boost = if (light == Light.EASED) Plan.EASED_PERCENT else training.boostPercent(id, settings.ftpWatts)
                 val setting = if (light == Light.EASED) Plan.easier(settings.recoverySetting) else settings.recoverySetting
-                val built = session.build(settings.ftpWatts, setting, boost, size).copy(light = light != Light.NONE)
+                val built = session.build(settings.ftpWatts, setting, boost, size)
+                    .copy(light = light != Light.NONE, offPlan = intent.getBooleanExtra(EXTRA_OFF_PLAN, false))
                 ActiveSession.start(SessionController(built))
             }
             SessionService.start(this)
@@ -584,6 +585,7 @@ class MainActivity : AppCompatActivity() {
         private const val EXTRA_RESUME = "resume"
         private const val EXTRA_LIGHT = "light"
         private const val EXTRA_VIDEO = "video"
+        private const val EXTRA_OFF_PLAN = "off_plan"
 
         /**
          * Starts [sessionId] from this screen, which owns the ride the session runs on:
@@ -597,10 +599,12 @@ class MainActivity : AppCompatActivity() {
             resume: Boolean = false,
             light: Light = Light.NONE,
             video: String? = null,
+            offPlan: Boolean = false,
         ) {
             context.startActivity(
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_START_SESSION, sessionId)
+                    .putExtra(EXTRA_OFF_PLAN, offPlan)
                     .putExtra(EXTRA_VIDEO, video)
                     .putExtra(EXTRA_SIZE, size)
                     .putExtra(EXTRA_RESUME, resume)

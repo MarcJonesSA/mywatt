@@ -36,14 +36,14 @@ import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Progression
 import com.mywatt.app.engine.RepResult
-import com.mywatt.app.history.HistoryActivity
-import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.profile.OnboardingActivity
 import com.mywatt.app.ride.Ride
 import com.mywatt.app.ui.askForFtpFirst
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showAnswers
-import com.mywatt.app.ui.showSettingsDialog
+import com.mywatt.app.ui.Tab
+import com.mywatt.app.ui.setupBottomNav
+import com.mywatt.app.data.formatEpochDay
 import com.mywatt.app.ui.showSizeChips
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,7 +51,6 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.TimeZone
 
 /**
  * Home: today's planned session with Start, this week as a strip of seven days (done,
@@ -79,9 +78,7 @@ class TodayActivity : AppCompatActivity() {
         training = TrainingState(this)
 
         binding.quickRideButton.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
-        binding.libraryButton.setOnClickListener { startActivity(Intent(this, LibraryActivity::class.java)) }
-        binding.historyButton.setOnClickListener { startActivity(Intent(this, HistoryActivity::class.java)) }
-        binding.settingsButton.setOnClickListener { showSettingsDialog(this, settings) { render() } }
+        setupBottomNav(binding.nav, Tab.TODAY) { render() }
 
         if (savedInstanceState == null && !profile.entryQuestionsDone) {
             startActivity(Intent(this, OnboardingActivity::class.java))
@@ -323,8 +320,5 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
-    /** [epochDay] formatted with [pattern]; epoch days are UTC midnights, so formatted in UTC. */
-    private fun format(epochDay: Long, pattern: String): String =
-        SimpleDateFormat(pattern, Locale.UK).apply { timeZone = TimeZone.getTimeZone("UTC") }
-            .format(Date(epochDay * 86_400_000L))
+    private fun format(epochDay: Long, pattern: String): String = formatEpochDay(epochDay, pattern)
 }

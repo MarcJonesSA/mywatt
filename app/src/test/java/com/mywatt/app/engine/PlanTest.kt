@@ -179,4 +179,21 @@ class PlanTest {
         assertTrue(eased.take(10).none { Plan.isHard(it) })
         assertTrue(Plan.isHard(eased[10]) || eased.drop(10).take(7).any { Plan.isHard(it) })
     }
+
+    @Test
+    fun `the plan cuts into blocks with their sessions`() {
+        val blocks = Plan.blocks(plan(EntryProfile.LONG_BREAK, weeks = 4 + 16))
+        assertEquals(listOf("Re-entry", "Base", "Anaerobic"), blocks.map { it.name })
+        assertEquals(listOf(4, 8, 8), blocks.map { it.weeks })
+        assertEquals(listOf(4 * 7, 8 * 7, 8 * 7), blocks.map { it.days.size })
+        val base = blocks[1].sessions.map { it.sessionId }
+        assertEquals(base.distinct(), base)
+        assertTrue(base.containsAll(listOf("tempo-3x10", "low-cadence-force", Plan.Z2, Plan.RAMP)))
+    }
+
+    @Test
+    fun `a block that follows one of the same name still starts afresh`() {
+        val days = plan(EntryProfile.TRAINED, weeks = 16).map { it.copy(blockName = "Same") }
+        assertEquals(2, Plan.blocks(days).size)
+    }
 }

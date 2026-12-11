@@ -207,6 +207,12 @@
     <string name="today_boost_offer">+%1$d%% today?</string>
     <string name="today_size_offer">+%1$s today?</string>
     <string name="today_rung_meta">Rung %1$d of %2$d · %3$d min · %4$s</string>
+    <string name="nav_today">Today</string>
+    <string name="nav_plan">Plan</string>
+    <string name="plan_here">You are here · week %1$d of %2$d</string>
+    <string name="plan_block">%1$s · %2$d weeks · from %3$s</string>
+    <string name="plan_rung">%1$s · rung %2$d of %3$d</string>
+    <string name="plan_all_sessions">All sessions</string>
     <string name="today_watch">Watch something</string>
     <string name="today_flat">Feeling flat?</string>
     <string name="today_flat_ease">Go 85%</string>

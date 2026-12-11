@@ -79,6 +79,12 @@
             android:theme="@style/Theme.MyWatt" />
 
         <activity
+            android:name=".plan.PlanActivity"
+            android:exported="false"
+            android:parentActivityName=".today.TodayActivity"
+            android:theme="@style/Theme.MyWatt" />
+
+        <activity
             android:name=".library.LibraryActivity"
             android:exported="false"
             android:parentActivityName=".today.TodayActivity"

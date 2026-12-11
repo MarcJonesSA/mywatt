@@ -24,6 +24,7 @@ data class SessionCheckpoint(
     val size: Double,
     val boostPercent: Int,
     val light: Boolean,
+    val offPlan: Boolean,
     val rung: Int,
     val startedAtMs: Long,
     val blockIndex: Int,
@@ -33,7 +34,7 @@ data class SessionCheckpoint(
     /** The session rebuilt as it was, resuming at the start of the block it died in. */
     fun resume(): SessionController? {
         val library = if (rung > 0) Ladder.session(rung) else Library.byId(sessionId) ?: return null
-        val session = library.build(ftpWatts, recoverySetting, boostPercent, size).copy(light = light)
+        val session = library.build(ftpWatts, recoverySetting, boostPercent, size).copy(light = light, offPlan = offPlan)
         if (blockIndex !in session.blocks.indices) return null
         return SessionController(session, blockIndex, reps, rawWatts)
     }
@@ -49,6 +50,7 @@ data class SessionCheckpoint(
         ftpTest = Library.byId(sessionId)?.ftpTest,
         powerCurve = PowerCurve.of(rawWatts),
         light = light,
+        offPlan = offPlan,
     )
 
     private fun toJson(): String = JSONObject()
@@ -59,6 +61,7 @@ data class SessionCheckpoint(
         .put("size", size)
         .put("boostPercent", boostPercent)
         .put("light", light)
+        .put("offPlan", offPlan)
         .put("rung", rung)
         .put("startedAtMs", startedAtMs)
         .put("blockIndex", blockIndex)
@@ -78,7 +81,7 @@ data class SessionCheckpoint(
             if (Library.byId(session.id) == null) return
             val state = controller.state.value
             val checkpoint = SessionCheckpoint(
-                session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent, session.light, session.rung,
+                session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent, session.light, session.offPlan, session.rung,
                 startedAtMs, state.blockIndex, state.reps, controller.rawWatts,
             )
             val target = file(context)
@@ -100,6 +103,7 @@ data class SessionCheckpoint(
                 size = o.getDouble("size"),
                 boostPercent = o.getInt("boostPercent"),
                 light = o.optBoolean("light"),
+                offPlan = o.optBoolean("offPlan"),
                 rung = o.optInt("rung"),
                 startedAtMs = o.getLong("startedAtMs"),
                 blockIndex = o.getInt("blockIndex"),
