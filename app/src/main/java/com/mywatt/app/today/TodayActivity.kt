@@ -29,6 +29,9 @@ import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlannedDay
 import com.mywatt.app.engine.Light
+import com.mywatt.app.engine.Ladder
+import com.mywatt.app.data.EntryProfile
+import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Progression
 import com.mywatt.app.engine.RepResult
@@ -134,6 +137,7 @@ class TodayActivity : AppCompatActivity() {
             val (doneTimes, lastReps) = withContext(Dispatchers.IO) {
                 runCatching {
                     val dao = HistoryDatabase.get(this@TodayActivity).dao()
+                    dao.lastCompleted(Ladder.ID)?.let { dao.sessionWithReps(it.id) }?.let { countLadder(it) }
                     val last = day.sessionId?.let { dao.lastCompleted(it) }?.let { dao.sessionWithReps(it.id) }
                     dao.completedStartTimes() to last?.repResults
                 }.getOrDefault(emptyList<Long>() to null)
@@ -150,9 +154,26 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
+    private val trained: Boolean get() = profile.entryProfile == EntryProfile.TRAINED
+
+    /**
+     * Moves the ladder once for each ladder ride: up a rung if every rep was green and it
+     * has not already moved up that week, else it stays.
+     */
+    private fun countLadder(ride: SessionWithReps) {
+        val startedAt = ride.session.startedAtMs
+        if (startedAt <= training.ladderCountedAtMs) return
+        val day = localEpochDay(startedAt)
+        val weekStart = weekStart(day)
+        val upThisWeek = training.ladderAdvancedOnDay?.let { it in weekStart until weekStart + 7 } == true
+        val rung = training.ladderRung(trained)
+        training.countLadder(startedAt, day, rung, Ladder.next(rung, ride.repResults, upThisWeek))
+    }
+
     private fun renderCard(day: PlannedDay, done: Boolean, lastReps: List<RepResult>?) {
         binding.blockText.text = getString(R.string.today_block, day.blockName, day.weekInBlock, day.blockWeeks)
-        val session = day.sessionId?.let { Library.byId(it) }
+        val rung = training.ladderRung(trained)
+        val session = day.sessionId?.let { Ladder.resolve(it, rung) }
         binding.metaText.isVisible = session != null
         binding.whyText.isVisible = session != null
         binding.startButton.isVisible = session != null
@@ -168,8 +189,13 @@ class TodayActivity : AppCompatActivity() {
         binding.nameText.text = session.name
         val planned = minOf(day.size + training.sizeStep(session.id), session.maxSize)
         val size = training.chosenSize(day.epochDay)?.takeIf { it in session.sizes } ?: planned
-        val meta = getString(R.string.today_meta, session.sizeLabel(size), session.minutes(size, settings.ftpWatts), session.region.label)
-        binding.sizeChips.isVisible = true
+        val minutes = session.minutes(size, settings.ftpWatts)
+        val meta = if (session.rung > 0) {
+            getString(R.string.today_rung_meta, session.rung, Ladder.RUNGS.size, minutes, session.region.label)
+        } else {
+            getString(R.string.today_meta, session.sizeLabel(size), minutes, session.region.label)
+        }
+        binding.sizeChips.isVisible = session.sizes.size > 1
         binding.sizeChips.showSizeChips(session, size) { picked ->
             training.chooseSize(day.epochDay, picked)
             renderCard(day, done, lastReps)
@@ -178,7 +204,9 @@ class TodayActivity : AppCompatActivity() {
         binding.metaText.text = if (boost > 0) getString(R.string.today_boosted, meta, boost) else meta
         val weekStart = weekStart(day.epochDay)
         val progressedThisWeek = training.progressedOnDay?.let { it in weekStart until weekStart + 7 } == true
-        when (Plan.progression(session.region, lastReps, size, session.maxSize, boost > 0, progressedThisWeek)) {
+        // The ladder progresses by its rung instead.
+        val progression = if (session.rung > 0) null else Plan.progression(session.region, lastReps, size, session.maxSize, boost > 0, progressedThisWeek)
+        when (progression) {
             Progression.SIZE -> offer(getString(R.string.today_size_offer, Library.sizeLabel(Plan.SIZE_STEP))) {
                 training.takeSizeStep(session.id, day.epochDay)
             }

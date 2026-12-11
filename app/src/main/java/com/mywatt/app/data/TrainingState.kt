@@ -3,6 +3,7 @@ package com.mywatt.app.data
 import android.content.Context
 import androidx.core.content.edit
 import com.mywatt.app.engine.GapReason
+import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.Plan
 import java.util.TimeZone
 
@@ -46,6 +47,25 @@ class TrainingState(context: Context) {
     /** The day a progression was last taken, so a week gets at most one. */
     val progressedOnDay: Long? get() = if (prefs.contains(KEY_PROGRESSED_ON)) prefs.getLong(KEY_PROGRESSED_ON, 0) else null
 
+    /**
+     * The Threshold Ladder rung to ride next, from [Ladder.startRung] for a rider who is
+     * [trained] until a ladder has been ridden.
+     */
+    fun ladderRung(trained: Boolean): Int = prefs.getInt(KEY_RUNG, Ladder.startRung(trained))
+
+    /** The start time of the last ladder ride already counted, so each moves the rung once. */
+    val ladderCountedAtMs: Long get() = prefs.getLong(KEY_RUNG_COUNTED, 0)
+
+    /** The day the ladder last moved up, so it climbs at most a rung a week. */
+    val ladderAdvancedOnDay: Long? get() = if (prefs.contains(KEY_RUNG_UP)) prefs.getLong(KEY_RUNG_UP, 0) else null
+
+    /** Records the ladder ride started at [startedAtMs] (on [day]) and the rung it leads to. */
+    fun countLadder(startedAtMs: Long, day: Long, from: Int, to: Int) = prefs.edit {
+        putLong(KEY_RUNG_COUNTED, startedAtMs)
+        putInt(KEY_RUNG, to)
+        if (to > from) putLong(KEY_RUNG_UP, day)
+    }
+
     /** The size the rider chose for [epochDay], or null to ride the plan's. */
     fun chosenSize(epochDay: Long): Double? = prefs.getString(KEY_SIZE + epochDay, null)?.toDoubleOrNull()
 
@@ -73,6 +93,9 @@ class TrainingState(context: Context) {
         private const val KEY_START = "plan_start_day"
         private const val KEY_BOOST = "boost_"
         private const val KEY_SIZE = "chosen_size_"
+        private const val KEY_RUNG = "ladder_rung"
+        private const val KEY_RUNG_COUNTED = "ladder_counted_at"
+        private const val KEY_RUNG_UP = "ladder_up_on_day"
         private const val KEY_SIZE_STEP = "size_step_"
         private const val KEY_PROGRESSED_ON = "progressed_on_day"
         private const val KEY_GAP_FOR = "gap_answered_for_day"

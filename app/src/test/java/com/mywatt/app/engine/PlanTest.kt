@@ -92,8 +92,9 @@ class PlanTest {
         assertEquals(setOf("tempo-3x10", "low-cadence-force"), (2..6).flatMap { hard(week(days, it)) }.toSet())
         assertEquals(setOf("piano-fingers", "lead-weight", "tabata"), (9..14).flatMap { hard(week(days, it)) }.toSet())
         assertEquals(setOf("ronnestad-30-15", "vo2-5x5", "stepdown"), (17..22).flatMap { hard(week(days, it)) }.toSet())
-        assertEquals(setOf("threshold-5x8", "sweet-spot-3x10"), (25..27).flatMap { hard(week(days, it)) }.toSet())
-        assertEquals(setOf("threshold-5x8", "over-unders"), (28..30).flatMap { hard(week(days, it)) }.toSet())
+        assertEquals(setOf(Ladder.ID, "sweet-spot-3x10", "tempo-3x10"), (25..30).flatMap { hard(week(days, it)) }.toSet())
+        // The ladder is the spine: the first hard day of every stimulus week.
+        (25..30).forEach { assertEquals(Ladder.ID, hard(week(days, it)).first()) }
         for (blockEnd in listOf(8, 16, 24, 32)) {
             assertEquals(listOf("ronnestad-30-15", "vo2-3x3"), hard(week(days, blockEnd - 1)))
             assertEquals(listOf("ronnestad-30-15", Plan.RAMP), hard(week(days, blockEnd)))

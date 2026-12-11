@@ -216,6 +216,8 @@ data class Session(
     val boostPercent: Int = 0,
     /** Ridden light on a flat day (eased or swapped for something easy); kept out of progression. */
     val light: Boolean = false,
+    /** The [Ladder] rung, 0 for any other session; so a resumed ladder is the same rung. */
+    val rung: Int = 0,
 ) {
 
     init {

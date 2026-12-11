@@ -19,7 +19,7 @@ class LibraryTest {
         assertEquals(
             listOf(
                 "three-by-one", "ronnestad-30-15", "vo2-5x5", "vo2-3x3", "piano-fingers", "lead-weight",
-                "stepdown", "threshold-5x8", "sweet-spot-3x10", "over-unders", "tempo-3x10", "low-cadence-force",
+                "stepdown", "threshold-5x8", "sweet-spot-3x10", "threshold-ladder", "over-unders", "tempo-3x10", "low-cadence-force",
                 "neuro-sprints", "tabata", "z2-45", "cadence-drills", "test-ramp", "test-20",
             ),
             Library.sessions.map { it.id },
@@ -44,6 +44,7 @@ class LibraryTest {
             "stepdown" to (Region.VO2max to ScreenMode.NumberFirst),
             "threshold-5x8" to (Region.Threshold to ScreenMode.Dial),
             "sweet-spot-3x10" to (Region.Threshold to ScreenMode.Dial),
+            "threshold-ladder" to (Region.Threshold to ScreenMode.Dial),
             "over-unders" to (Region.Threshold to ScreenMode.Dial),
             "tempo-3x10" to (Region.Threshold to ScreenMode.Dial),
             "low-cadence-force" to (Region.Threshold to ScreenMode.Dial),
@@ -73,6 +74,7 @@ class LibraryTest {
             "stepdown" to 300 + 3 * (3 * 60 + 120) + 180,
             "threshold-5x8" to 300 + 5 * 480 + 4 * 180 + 180,
             "sweet-spot-3x10" to 300 + 3 * 600 + 2 * 240 + 180,
+            "threshold-ladder" to 300 + 6 * 240 + 5 * 180 + 180,
             "over-unders" to 300 + 3 * 3 * (120 + 60) + 2 * 240 + 180,
             "tempo-3x10" to 300 + 3 * 600 + 2 * 300 + 180,
             "low-cadence-force" to 300 + 3 * 480 + 2 * 240 + 180,

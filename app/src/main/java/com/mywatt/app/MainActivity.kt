@@ -41,6 +41,9 @@ import com.mywatt.app.session.SessionActivity
 import com.mywatt.app.session.SessionService
 import com.mywatt.app.engine.SessionController
 import com.mywatt.app.engine.Light
+import com.mywatt.app.engine.Ladder
+import com.mywatt.app.data.EntryProfile
+import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.ui.padForSystemBars
@@ -519,11 +522,13 @@ class MainActivity : AppCompatActivity() {
             if (checkpoint != null && resumed != null) {
                 ActiveSession.start(resumed, checkpoint.startedAtMs)
             } else {
-                val session = Library.byId(id) ?: return
+                val training = TrainingState(this)
+                val trained = RiderProfile(this).entryProfile == EntryProfile.TRAINED
+                val session = Ladder.resolve(id, training.ladderRung(trained)) ?: return
                 val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).takeIf { it in session.sizes } ?: 1.0
                 // A flat day: "Go 85%" eases targets and the HR gate; either choice is ridden light.
                 val light = Light.entries[intent.getIntExtra(EXTRA_LIGHT, 0)]
-                val boost = if (light == Light.EASED) Plan.EASED_PERCENT else TrainingState(this).boostPercent(id, settings.ftpWatts)
+                val boost = if (light == Light.EASED) Plan.EASED_PERCENT else training.boostPercent(id, settings.ftpWatts)
                 val setting = if (light == Light.EASED) Plan.easier(settings.recoverySetting) else settings.recoverySetting
                 val built = session.build(settings.ftpWatts, setting, boost, size).copy(light = light != Light.NONE)
                 ActiveSession.start(SessionController(built))

@@ -60,14 +60,17 @@ object Plan {
     private const val STIMULUS_WEEKS = 6
     private val RESET = listOf(THIRTY_FIFTEEN, "vo2-3x3")
 
-    /** A main block: hard sessions for the first and second half of its 6 stimulus weeks. */
-    private class Block(val name: String, val early: List<String>, val late: List<String> = early)
+    /**
+     * A main block: hard sessions for the first and second half of its 6 stimulus weeks. A
+     * [spine] is the first hard session of every stimulus week, the pool filling the rest.
+     */
+    private class Block(val name: String, val early: List<String>, val late: List<String> = early, val spine: String? = null)
 
     private val YEAR = listOf(
         Block("Base", listOf("tempo-3x10", "low-cadence-force")),
         Block("Anaerobic", listOf("piano-fingers", "lead-weight", "tabata")),
         Block("VO2", listOf(THIRTY_FIFTEEN, "vo2-5x5", "stepdown")),
-        Block("Threshold", listOf("threshold-5x8", "sweet-spot-3x10"), listOf("threshold-5x8", "over-unders")),
+        Block("Threshold", listOf("sweet-spot-3x10", TEMPO), spine = Ladder.ID),
     )
 
     /** One planned week: its hard sessions in order, the rest of its rides are Z2. */
@@ -136,7 +139,13 @@ object Plan {
                     w > STIMULUS_WEEKS / 2 -> block.late
                     else -> block.early
                 }
-                val hard = MutableList(hardCount) { slot -> pool[((w - 1) * hardCount + slot) % pool.size] }
+                // The spine takes the first slot; the pool rotates through the others.
+                val spine = block.spine?.takeIf { w <= STIMULUS_WEEKS }
+                val fromPool = if (spine != null) hardCount - 1 else hardCount
+                val hard = MutableList(hardCount) { slot ->
+                    val poolSlot = slot - (hardCount - fromPool)
+                    if (poolSlot < 0) spine!! else pool[((w - 1) * fromPool + poolSlot) % pool.size]
+                }
                 if (w == 1 && blockIndex == 0 && rampFirst) hard[0] = RAMP
                 if (w == BLOCK_WEEKS) hard[hardCount - 1] = RAMP
                 out += Week(block.name, w, BLOCK_WEEKS, hard)

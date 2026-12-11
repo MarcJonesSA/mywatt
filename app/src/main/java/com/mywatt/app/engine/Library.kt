@@ -54,6 +54,8 @@ data class LibrarySession(
     val maxSize: Double = 1.0,
     /** Long-ride lengths in hours of steady riding, for a session that is one steady block. */
     val longRideHours: List<Double> = emptyList(),
+    /** The [Ladder] rung this is, 0 for any other session. */
+    val rung: Int = 0,
 ) {
     /** The steady block's length, for a session that is one; null otherwise. */
     private val steadySeconds: Int?
@@ -145,7 +147,7 @@ data class LibrarySession(
                 is RampStep -> Ramp(step.startWatts, step.stepWatts, step.stepSeconds)
             }
         }
-        return Session(name, built, setting, id, ftpWatts, screenMode, ftpTest, size, boostPercent)
+        return Session(name, built, setting, id, ftpWatts, screenMode, ftpTest, size, boostPercent, rung = rung)
     }
 
     /**
@@ -294,6 +296,13 @@ object Library {
         mode: Dial
         why: Solid threshold work that you can recover from by tomorrow.
         blocks: 3 x [rep 10m @90] between [easy 4m @55]
+
+        id: threshold-ladder
+        name: Threshold Ladder
+        region: Threshold
+        mode: Dial
+        why: Time at 97% FTP that grows a rung a week, from 6×4 to one 20-minute block.
+        blocks: 6 x [rep 4m @97] between [easy 3m @55]
 
         id: over-unders
         name: Over-Unders

@@ -1,6 +1,7 @@
 package com.mywatt.app.data
 
 import android.content.Context
+import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.PowerCurve
 import com.mywatt.app.engine.SessionResult
@@ -23,6 +24,7 @@ data class SessionCheckpoint(
     val size: Double,
     val boostPercent: Int,
     val light: Boolean,
+    val rung: Int,
     val startedAtMs: Long,
     val blockIndex: Int,
     val reps: List<RepResult>,
@@ -30,8 +32,8 @@ data class SessionCheckpoint(
 ) {
     /** The session rebuilt as it was, resuming at the start of the block it died in. */
     fun resume(): SessionController? {
-        val session = Library.byId(sessionId)?.build(ftpWatts, recoverySetting, boostPercent, size)?.copy(light = light)
-            ?: return null
+        val library = if (rung > 0) Ladder.session(rung) else Library.byId(sessionId) ?: return null
+        val session = library.build(ftpWatts, recoverySetting, boostPercent, size).copy(light = light)
         if (blockIndex !in session.blocks.indices) return null
         return SessionController(session, blockIndex, reps, rawWatts)
     }
@@ -57,6 +59,7 @@ data class SessionCheckpoint(
         .put("size", size)
         .put("boostPercent", boostPercent)
         .put("light", light)
+        .put("rung", rung)
         .put("startedAtMs", startedAtMs)
         .put("blockIndex", blockIndex)
         .put("reps", JSONArray(reps.map { repJson(it) }))
@@ -75,7 +78,7 @@ data class SessionCheckpoint(
             if (Library.byId(session.id) == null) return
             val state = controller.state.value
             val checkpoint = SessionCheckpoint(
-                session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent, session.light,
+                session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent, session.light, session.rung,
                 startedAtMs, state.blockIndex, state.reps, controller.rawWatts,
             )
             val target = file(context)
@@ -97,6 +100,7 @@ data class SessionCheckpoint(
                 size = o.getDouble("size"),
                 boostPercent = o.getInt("boostPercent"),
                 light = o.optBoolean("light"),
+                rung = o.optInt("rung"),
                 startedAtMs = o.getLong("startedAtMs"),
                 blockIndex = o.getInt("blockIndex"),
                 reps = (0 until reps.length()).map { repFromJson(reps.getJSONObject(it)) },
