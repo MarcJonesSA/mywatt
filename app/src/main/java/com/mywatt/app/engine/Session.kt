@@ -214,6 +214,8 @@ data class Session(
     /** The size and progression boost it was built with, so it can be built again to resume. */
     val size: Double = 1.0,
     val boostPercent: Int = 0,
+    /** Ridden light on a flat day (eased or swapped for something easy); kept out of progression. */
+    val light: Boolean = false,
 ) {
 
     init {

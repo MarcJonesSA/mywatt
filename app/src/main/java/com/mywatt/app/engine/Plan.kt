@@ -21,6 +21,9 @@ data class PlannedDay(
     val isRest: Boolean get() = sessionId == null
 }
 
+/** A flat day's choice: the planned session eased, or swapped for an easy one. Both are light. */
+enum class Light { NONE, EASED, SWAPPED }
+
 /** The two progression dials: one more half set, or targets up 5%. */
 enum class Progression { SIZE, TARGET }
 
@@ -47,6 +50,7 @@ enum class GapReason(val label: String, val easeDays: Int) {
 object Plan {
 
     const val Z2 = "z2-45"
+    private const val TEMPO = "tempo-3x10"
     const val RAMP = "test-ramp"
     private const val CADENCE = "cadence-drills"
     private const val THREE_BY_ONE = "three-by-one"
@@ -189,6 +193,23 @@ object Plan {
             !boosted -> Progression.TARGET
             else -> null
         }
+    }
+
+    /** "Go 85%": rep targets down by this share. */
+    const val EASED_PERCENT = -15
+
+    /** "Go 85%" also makes the HR gate one notch easier, Building staying Building. */
+    fun easier(setting: RecoverySetting): RecoverySetting = RecoverySetting.entries[maxOf(0, setting.ordinal - 1)]
+
+    /**
+     * "Swap for easy": Tempo for a Threshold session, Z2 45 for anything else, at the size
+     * closest to [planned]'s minutes at [plannedSize]; null for a ride that is already Z2.
+     */
+    fun easySwap(planned: LibrarySession, plannedSize: Double): Pair<LibrarySession, Double>? {
+        if (planned.id == Z2) return null
+        val easy = Library.byId(if (planned.region == Region.Threshold) TEMPO else Z2)!!
+        val minutes = planned.minutes(plannedSize)
+        return easy to easy.sizes.minBy { kotlin.math.abs(easy.minutes(it) - minutes) }
     }
 
     /** Days without a completed session before the app asks what happened. */

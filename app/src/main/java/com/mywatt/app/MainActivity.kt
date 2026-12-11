@@ -40,6 +40,8 @@ import com.mywatt.app.session.ActiveSession
 import com.mywatt.app.session.SessionActivity
 import com.mywatt.app.session.SessionService
 import com.mywatt.app.engine.SessionController
+import com.mywatt.app.engine.Light
+import com.mywatt.app.engine.Plan
 import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
@@ -518,9 +520,13 @@ class MainActivity : AppCompatActivity() {
                 ActiveSession.start(resumed, checkpoint.startedAtMs)
             } else {
                 val session = Library.byId(id) ?: return
-                val boost = TrainingState(this).boostPercent(id, settings.ftpWatts)
                 val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).takeIf { it in session.sizes } ?: 1.0
-                ActiveSession.start(SessionController(session.build(settings.ftpWatts, settings.recoverySetting, boost, size)))
+                // A flat day: "Go 85%" eases targets and the HR gate; either choice is ridden light.
+                val light = Light.entries[intent.getIntExtra(EXTRA_LIGHT, 0)]
+                val boost = if (light == Light.EASED) Plan.EASED_PERCENT else TrainingState(this).boostPercent(id, settings.ftpWatts)
+                val setting = if (light == Light.EASED) Plan.easier(settings.recoverySetting) else settings.recoverySetting
+                val built = session.build(settings.ftpWatts, setting, boost, size).copy(light = light != Light.NONE)
+                ActiveSession.start(SessionController(built))
             }
             SessionService.start(this)
         }
@@ -554,18 +560,20 @@ class MainActivity : AppCompatActivity() {
         private const val EXTRA_START_SESSION = "start_session"
         private const val EXTRA_SIZE = "size"
         private const val EXTRA_RESUME = "resume"
+        private const val EXTRA_LIGHT = "light"
 
         /**
          * Starts [sessionId] from this screen, which owns the ride the session runs on:
          * brought back to the top if it is already open, created (and the bike reconnected)
          * if not.
          */
-        fun startSession(context: Context, sessionId: String, size: Double, resume: Boolean = false) {
+        fun startSession(context: Context, sessionId: String, size: Double, resume: Boolean = false, light: Light = Light.NONE) {
             context.startActivity(
                 Intent(context, MainActivity::class.java)
                     .putExtra(EXTRA_START_SESSION, sessionId)
                     .putExtra(EXTRA_SIZE, size)
                     .putExtra(EXTRA_RESUME, resume)
+                    .putExtra(EXTRA_LIGHT, light.ordinal)
                     .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             )
         }

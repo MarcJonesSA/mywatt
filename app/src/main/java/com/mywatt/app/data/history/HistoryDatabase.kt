@@ -63,8 +63,8 @@ abstract class HistoryDao {
     @Query("SELECT startedAtMs FROM session_results WHERE completed = 1")
     abstract suspend fun completedStartTimes(): List<Long>
 
-    /** The latest time [sessionId] was ridden to the end, or null if never. */
-    @Query("SELECT * FROM session_results WHERE sessionId = :sessionId AND completed = 1 ORDER BY startedAtMs DESC, id DESC LIMIT 1")
+    /** The latest time [sessionId] was ridden to the end at full weight (not light), or null if never. */
+    @Query("SELECT * FROM session_results WHERE sessionId = :sessionId AND completed = 1 AND light = 0 ORDER BY startedAtMs DESC, id DESC LIMIT 1")
     abstract suspend fun lastCompleted(sessionId: String): SessionRecord?
 
     /** The highest HR recorded in any saved session (a rep's peak); null if none has HR. */
@@ -86,7 +86,7 @@ abstract class HistoryDao {
 }
 
 /** The training history: one row per session, one per rep. */
-@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 4, exportSchema = false)
+@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 5, exportSchema = false)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
 
@@ -102,8 +102,15 @@ abstract class HistoryDatabase : RoomDatabase() {
         /** Opens the database in [fileName]; [get] for the app's own history. */
         fun open(context: Context, fileName: String): HistoryDatabase =
             Room.databaseBuilder(context.applicationContext, HistoryDatabase::class.java, fileName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
+
+        /** Version 5 marks sessions ridden light on a flat day. */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `session_results` ADD COLUMN `light` INTEGER NOT NULL DEFAULT 0")
+            }
+        }
 
         /** Version 4 adds a rep's cadence target and average cadence, both nullable. */
         val MIGRATION_3_4 = object : Migration(3, 4) {

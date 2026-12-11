@@ -22,6 +22,7 @@ data class SessionCheckpoint(
     val recoverySetting: RecoverySetting,
     val size: Double,
     val boostPercent: Int,
+    val light: Boolean,
     val startedAtMs: Long,
     val blockIndex: Int,
     val reps: List<RepResult>,
@@ -29,7 +30,8 @@ data class SessionCheckpoint(
 ) {
     /** The session rebuilt as it was, resuming at the start of the block it died in. */
     fun resume(): SessionController? {
-        val session = Library.byId(sessionId)?.build(ftpWatts, recoverySetting, boostPercent, size) ?: return null
+        val session = Library.byId(sessionId)?.build(ftpWatts, recoverySetting, boostPercent, size)?.copy(light = light)
+            ?: return null
         if (blockIndex !in session.blocks.indices) return null
         return SessionController(session, blockIndex, reps, rawWatts)
     }
@@ -44,6 +46,7 @@ data class SessionCheckpoint(
         ftpWatts = ftpWatts,
         ftpTest = Library.byId(sessionId)?.ftpTest,
         powerCurve = PowerCurve.of(rawWatts),
+        light = light,
     )
 
     private fun toJson(): String = JSONObject()
@@ -53,6 +56,7 @@ data class SessionCheckpoint(
         .put("recoverySetting", recoverySetting.name)
         .put("size", size)
         .put("boostPercent", boostPercent)
+        .put("light", light)
         .put("startedAtMs", startedAtMs)
         .put("blockIndex", blockIndex)
         .put("reps", JSONArray(reps.map { repJson(it) }))
@@ -71,7 +75,7 @@ data class SessionCheckpoint(
             if (Library.byId(session.id) == null) return
             val state = controller.state.value
             val checkpoint = SessionCheckpoint(
-                session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent,
+                session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent, session.light,
                 startedAtMs, state.blockIndex, state.reps, controller.rawWatts,
             )
             val target = file(context)
@@ -92,6 +96,7 @@ data class SessionCheckpoint(
                 recoverySetting = RecoverySetting.fromName(o.getString("recoverySetting")),
                 size = o.getDouble("size"),
                 boostPercent = o.getInt("boostPercent"),
+                light = o.optBoolean("light"),
                 startedAtMs = o.getLong("startedAtMs"),
                 blockIndex = o.getInt("blockIndex"),
                 reps = (0 until reps.length()).map { repFromJson(reps.getJSONObject(it)) },

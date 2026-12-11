@@ -1,5 +1,6 @@
 package com.mywatt.app.data.history
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -27,6 +28,9 @@ data class SessionRecord(
     val verdict: String,
     /** FTP estimate, for a test that produced one. */
     val ftpEstimate: Int?,
+    /** Ridden light on a flat day (since version 5); never offers progression. */
+    @ColumnInfo(defaultValue = "0")
+    val light: Boolean = false,
 )
 
 /** One rep of a [SessionRecord]; mirrors [RepResult]. */
@@ -106,6 +110,7 @@ fun SessionResult.toRecord(startedAtMs: Long, endedAtMs: Long): SessionRecord = 
     completed = completed,
     verdict = verdict,
     ftpEstimate = ftpEstimate,
+    light = light,
 )
 
 fun RepResult.toRecord(sessionRecordId: Long): RepRecord = RepRecord(

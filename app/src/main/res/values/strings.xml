@@ -198,6 +198,9 @@
     <string name="today_gap">Last session was %1$s — what\'ve you been up to?</string>
     <string name="today_boost_offer">+%1$d%% today?</string>
     <string name="today_size_offer">+%1$s today?</string>
+    <string name="today_flat">Feeling flat?</string>
+    <string name="today_flat_ease">Go 85%</string>
+    <string name="today_flat_swap">Swap for easy</string>
     <string name="notification_channel">Training session</string>
     <string name="notification_left">%1$s left</string>
     <string name="notification_recovering">Recovering %1$s</string>

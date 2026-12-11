@@ -19,6 +19,8 @@ data class SessionResult(
     val ftpTest: FtpTest? = null,
     /** Best average watts by duration in seconds; see [PowerCurve]. */
     val powerCurve: Map<Int, Int> = emptyMap(),
+    /** See [Session.light]. */
+    val light: Boolean = false,
 ) {
     /** The highest HR seen in the session (a rep's peak, which runs 30 s past it); null without a strap. */
     val highestHr: Int? get() = reps.mapNotNull { it.peakHr }.maxOrNull()
@@ -39,6 +41,7 @@ data class SessionResult(
             ftpWatts = state.session.ftpWatts,
             ftpTest = state.session.ftpTest,
             powerCurve = powerCurve,
+            light = state.session.light,
         )
 
         /** The verdict for an FTP test: the estimate and what it was worked out from. */

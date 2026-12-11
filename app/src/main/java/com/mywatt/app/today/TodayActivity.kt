@@ -28,6 +28,8 @@ import com.mywatt.app.engine.GapReason
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlannedDay
+import com.mywatt.app.engine.Light
+import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Progression
 import com.mywatt.app.engine.RepResult
 import com.mywatt.app.history.HistoryActivity
@@ -157,6 +159,8 @@ class TodayActivity : AppCompatActivity() {
         binding.doneText.isVisible = done
         binding.boostButton.isVisible = false
         binding.sizeChips.isVisible = false
+        binding.flatLink.isVisible = false
+        binding.flatChoices.isVisible = false
         if (session == null) {
             binding.nameText.setText(R.string.today_rest)
             return
@@ -185,6 +189,21 @@ class TodayActivity : AppCompatActivity() {
         }
         binding.whyText.text = if (day.easing) getString(R.string.today_easing) else session.oneLineWhy
         binding.startButton.setOnClickListener { start(session.id, size) }
+        renderFlat(session, size)
+    }
+
+    /** "Feeling flat?": Go 85% of the planned session, or swap it for an easy one. Both start at once. */
+    private fun renderFlat(session: LibrarySession, size: Double) {
+        binding.flatLink.isVisible = true
+        binding.flatChoices.isVisible = false
+        binding.flatLink.setOnClickListener {
+            binding.flatLink.isVisible = false
+            binding.flatChoices.isVisible = true
+        }
+        binding.easeButton.setOnClickListener { start(session.id, size, Light.EASED) }
+        val swap = Plan.easySwap(session, size)
+        binding.swapButton.isVisible = swap != null
+        swap?.let { (easy, easySize) -> binding.swapButton.setOnClickListener { start(easy.id, easySize, Light.SWAPPED) } }
     }
 
     /** Shows the one-tap progression offer; tapping it takes the step and redraws the card. */
@@ -212,8 +231,8 @@ class TodayActivity : AppCompatActivity() {
         }
     }
 
-    private fun start(sessionId: String, size: Double) {
-        val go = { MainActivity.startSession(this, sessionId, size) }
+    private fun start(sessionId: String, size: Double, light: Light = Light.NONE) {
+        val go = { MainActivity.startSession(this, sessionId, size, light = light) }
         if (settings.isFtpSet) go() else askForFtpFirst(this, settings) { go() }
     }
 
