@@ -14,13 +14,13 @@ import kotlinx.coroutines.flow.asStateFlow
  * does nothing.
  *
  * A session resumed after the app died starts at [startBlock] (from that block's start)
- * with the reps and raw watts saved before it died.
+ * with the reps and seconds saved before it died.
  */
 class SessionController(
     val session: Session,
     startBlock: Int = 0,
     priorReps: List<RepResult> = emptyList(),
-    priorRawWatts: List<Int?> = emptyList(),
+    priorSeconds: List<RideSecond> = emptyList(),
 ) {
 
     private val runner = SessionRunner(session, startBlock, priorReps)
@@ -38,11 +38,11 @@ class SessionController(
 
     private var nextSecond = 0L
 
-    /** Raw watts for every second ridden (paused seconds left out), for the power curve. */
-    private val rawSeries = ArrayList(priorRawWatts)
+    /** Every second ridden (paused seconds left out), for the power curve and the averages. */
+    private val secondSeries = ArrayList(priorSeconds)
 
-    /** A copy of [rawSeries], for a checkpoint. */
-    val rawWatts: List<Int?> get() = rawSeries.toList()
+    /** A copy of [secondSeries], for a checkpoint. */
+    val seconds: List<RideSecond> get() = secondSeries.toList()
 
     val ended: Boolean get() = _result.value != null
 
@@ -55,10 +55,13 @@ class SessionController(
         cadenceRpm: Int? = null,
     ) {
         if (ended || _paused.value) return
+        // The block this second is ridden in, before the runner moves on.
+        val before = runner.state.value
+        val recovery = before.block is Recovery || before.block is Easy
         runner.onSecond(nextSecond++, smoothedWatts, hrBpm, gear, rawWatts, cadenceRpm)
-        rawSeries += rawWatts
+        secondSeries += RideSecond(rawWatts, hrBpm, before.targetWatts, recovery)
         if (runner.state.value.finished) {
-            _result.value = SessionResult.of(runner.state.value, completed = true, PowerCurve.of(rawSeries))
+            _result.value = SessionResult.of(runner.state.value, completed = true, secondSeries)
         }
     }
 
@@ -72,6 +75,6 @@ class SessionController(
     fun end() {
         if (ended) return
         _paused.value = false
-        _result.value = SessionResult.of(runner.state.value, runner.state.value.finished, PowerCurve.of(rawSeries))
+        _result.value = SessionResult.of(runner.state.value, runner.state.value.finished, secondSeries)
     }
 }

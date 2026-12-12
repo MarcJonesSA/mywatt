@@ -7,6 +7,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.mywatt.app.engine.RecoverySetting
 import com.mywatt.app.engine.RepResult
+import com.mywatt.app.engine.RideAverages
 import com.mywatt.app.engine.SessionResult
 
 /** One finished (or ended) training session, as kept in the history. */
@@ -34,7 +35,22 @@ data class SessionRecord(
     /** Started off-plan (since version 6); never ticks a day. */
     @ColumnInfo(defaultValue = "0")
     val offPlan: Boolean = false,
-)
+    /** The averages (since version 7; null on older sessions); see [RideAverages]. */
+    val repAvgWatts: Int? = null,
+    val rideAvgWatts: Int? = null,
+    val recoveryAvgWatts: Int? = null,
+    val recoveryCount: Int? = null,
+    val recoverySeconds: Int? = null,
+    val rideDurationSec: Int? = null,
+    val avgHr: Int? = null,
+    val repAvgRpm: Int? = null,
+) {
+    /** The averages, or null for a session saved before they were kept. */
+    val averages: RideAverages?
+        get() = rideDurationSec?.let {
+            RideAverages(repAvgWatts, rideAvgWatts, recoveryAvgWatts, recoveryCount ?: 0, recoverySeconds ?: 0, it, avgHr, repAvgRpm)
+        }
+}
 
 /** One rep of a [SessionRecord]; mirrors [RepResult]. */
 @Entity(
@@ -115,6 +131,14 @@ fun SessionResult.toRecord(startedAtMs: Long, endedAtMs: Long): SessionRecord = 
     ftpEstimate = ftpEstimate,
     light = light,
     offPlan = offPlan,
+    repAvgWatts = averages?.repAvgWatts,
+    rideAvgWatts = averages?.rideAvgWatts,
+    recoveryAvgWatts = averages?.recoveryAvgWatts,
+    recoveryCount = averages?.recoveryCount,
+    recoverySeconds = averages?.recoverySeconds,
+    rideDurationSec = averages?.rideDurationSec,
+    avgHr = averages?.avgHr,
+    repAvgRpm = averages?.repAvgRpm,
 )
 
 fun RepResult.toRecord(sessionRecordId: Long): RepRecord = RepRecord(

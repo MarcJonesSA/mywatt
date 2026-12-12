@@ -6,6 +6,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.mywatt.app.R
+import com.mywatt.app.ui.showAverages
 import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.databinding.ActivityHistoryDetailBinding
@@ -62,6 +63,7 @@ class HistoryDetailActivity : AppCompatActivity() {
             add(getString(if (session.completed) R.string.history_completed else R.string.history_ended_early))
         }.joinToString(" · ")
         binding.detailVerdict.text = session.verdict
+        binding.averages.showAverages(session.averages?.lines(entry.repResults).orEmpty())
         ResultsTable.render(binding.resultsTable, entry.repResults)
         binding.shareButton.setOnClickListener { share(entry) }
     }

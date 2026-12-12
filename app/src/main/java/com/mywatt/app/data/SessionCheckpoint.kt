@@ -4,6 +4,8 @@ import android.content.Context
 import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.PowerCurve
+import com.mywatt.app.engine.RideAverages
+import com.mywatt.app.engine.RideSecond
 import com.mywatt.app.engine.SessionResult
 import com.mywatt.app.engine.RecoverySetting
 import com.mywatt.app.engine.RepResult
@@ -29,14 +31,14 @@ data class SessionCheckpoint(
     val startedAtMs: Long,
     val blockIndex: Int,
     val reps: List<RepResult>,
-    val rawWatts: List<Int?>,
+    val seconds: List<RideSecond>,
 ) {
     /** The session rebuilt as it was, resuming at the start of the block it died in. */
     fun resume(): SessionController? {
         val library = if (rung > 0) Ladder.session(rung) else Library.byId(sessionId) ?: return null
         val session = library.build(ftpWatts, recoverySetting, boostPercent, size).copy(light = light, offPlan = offPlan)
         if (blockIndex !in session.blocks.indices) return null
-        return SessionController(session, blockIndex, reps, rawWatts)
+        return SessionController(session, blockIndex, reps, seconds)
     }
 
     /** What was done, as a result ended early, for saving without resuming. */
@@ -48,9 +50,10 @@ data class SessionCheckpoint(
         sessionId = sessionId,
         ftpWatts = ftpWatts,
         ftpTest = Library.byId(sessionId)?.ftpTest,
-        powerCurve = PowerCurve.of(rawWatts),
+        powerCurve = PowerCurve.of(seconds.map { it.watts }),
         light = light,
         offPlan = offPlan,
+        averages = RideAverages.of(seconds, reps),
     )
 
     private fun toJson(): String = JSONObject()
@@ -66,7 +69,10 @@ data class SessionCheckpoint(
         .put("startedAtMs", startedAtMs)
         .put("blockIndex", blockIndex)
         .put("reps", JSONArray(reps.map { repJson(it) }))
-        .put("rawWatts", JSONArray(rawWatts.map { it ?: JSONObject.NULL }))
+        .put("rawWatts", JSONArray(seconds.map { it.watts ?: JSONObject.NULL }))
+        .put("hr", JSONArray(seconds.map { it.hr ?: JSONObject.NULL }))
+        .put("target", JSONArray(seconds.map { it.targetWatts ?: JSONObject.NULL }))
+        .put("recovery", JSONArray(seconds.map { it.recovery }))
         .toString()
 
     companion object {
@@ -82,7 +88,7 @@ data class SessionCheckpoint(
             val state = controller.state.value
             val checkpoint = SessionCheckpoint(
                 session.id, session.name, ftp, session.recoverySetting, session.size, session.boostPercent, session.light, session.offPlan, session.rung,
-                startedAtMs, state.blockIndex, state.reps, controller.rawWatts,
+                startedAtMs, state.blockIndex, state.reps, controller.seconds,
             )
             val target = file(context)
             val temp = File(target.path + ".tmp")
@@ -95,6 +101,11 @@ data class SessionCheckpoint(
             val o = JSONObject(file(context).takeIf { it.exists() }?.readText() ?: return null)
             val reps = o.getJSONArray("reps")
             val raw = o.getJSONArray("rawWatts")
+            // Older checkpoints carry watts only.
+            val hr = o.optJSONArray("hr")
+            val target = o.optJSONArray("target")
+            val recovery = o.optJSONArray("recovery")
+            fun JSONArray?.intAt(i: Int): Int? = if (this == null || isNull(i)) null else getInt(i)
             SessionCheckpoint(
                 sessionId = o.getString("sessionId"),
                 sessionName = o.getString("sessionName"),
@@ -108,7 +119,9 @@ data class SessionCheckpoint(
                 startedAtMs = o.getLong("startedAtMs"),
                 blockIndex = o.getInt("blockIndex"),
                 reps = (0 until reps.length()).map { repFromJson(reps.getJSONObject(it)) },
-                rawWatts = (0 until raw.length()).map { if (raw.isNull(it)) null else raw.getInt(it) },
+                seconds = (0 until raw.length()).map {
+                    RideSecond(raw.intAt(it), hr.intAt(it), target.intAt(it), recovery?.optBoolean(it) == true)
+                },
             )
         }.getOrNull()
 

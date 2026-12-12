@@ -24,7 +24,7 @@ class SessionResumeTest {
         val repTwo = session.blocks.indexOfFirst { it is Rep }.let { first ->
             session.blocks.withIndex().first { (i, b) -> i > first && b is Rep }.index
         }
-        val controller = SessionController(session, repTwo, listOf(rep(1)), List(400) { 200 })
+        val controller = SessionController(session, repTwo, listOf(rep(1)), List(400) { RideSecond(200, null, null, false) })
         assertEquals(repTwo, controller.state.value.let { controller.tick(220, null, 12); controller.state.value.blockIndex })
         rideToEnd(controller)
         val result = controller.result.value!!
@@ -33,6 +33,8 @@ class SessionResumeTest {
         assertTrue(result.completed)
         // The power curve covers the seconds before the crash too.
         assertTrue(result.powerCurve.containsKey(300))
+        // So do the averages.
+        assertTrue(result.averages!!.rideDurationSec > 400)
     }
 
     @Test

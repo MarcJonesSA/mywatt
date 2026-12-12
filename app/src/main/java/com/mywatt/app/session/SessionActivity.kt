@@ -22,6 +22,7 @@ import com.mywatt.app.bluetooth.HeartRateState
 import com.mywatt.app.ride.Ride
 import com.mywatt.app.engine.SessionProfile
 import com.mywatt.app.ui.SessionProfileView
+import com.mywatt.app.ui.showAverages
 import kotlin.math.roundToInt
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -314,6 +315,7 @@ class SessionActivity : AppCompatActivity() {
         binding.resultsTitle.setText(if (result.completed) R.string.session_complete else R.string.session_ended)
         binding.verdictText.text = result.verdict + System.lineSeparator() +
             getString(R.string.results_recovery_setting, result.recoverySetting.label)
+        binding.averages.showAverages(result.averages?.lines(result.reps).orEmpty())
         if (result.ftpTest != null) offerTestResults(result)
 
         ResultsTable.render(binding.resultsTable, result.reps)
