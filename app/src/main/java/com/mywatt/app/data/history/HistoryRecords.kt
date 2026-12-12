@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 import com.mywatt.app.engine.RecoverySetting
 import com.mywatt.app.engine.RepResult
 import com.mywatt.app.engine.RideAverages
+import com.mywatt.app.engine.Trace
 import com.mywatt.app.engine.SessionResult
 
 /** One finished (or ended) training session, as kept in the history. */
@@ -44,6 +45,9 @@ data class SessionRecord(
     val rideDurationSec: Int? = null,
     val avgHr: Int? = null,
     val repAvgRpm: Int? = null,
+    /** Power and target for the share picture (since version 8); see [Trace]. */
+    val powerTrace: String? = null,
+    val targetTrace: String? = null,
 ) {
     /** The averages, or null for a session saved before they were kept. */
     val averages: RideAverages?
@@ -139,6 +143,8 @@ fun SessionResult.toRecord(startedAtMs: Long, endedAtMs: Long): SessionRecord = 
     rideDurationSec = averages?.rideDurationSec,
     avgHr = averages?.avgHr,
     repAvgRpm = averages?.repAvgRpm,
+    powerTrace = Trace.encode(powerTrace),
+    targetTrace = Trace.encode(targetTrace),
 )
 
 fun RepResult.toRecord(sessionRecordId: Long): RepRecord = RepRecord(

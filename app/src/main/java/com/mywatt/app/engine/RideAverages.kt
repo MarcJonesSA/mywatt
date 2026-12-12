@@ -75,3 +75,20 @@ data class RideAverages(
         }
     }
 }
+
+/**
+ * A session's power and target as means over [BUCKET_SECONDS], for the share picture;
+ * stored as text, "-" for a stretch without a reading.
+ */
+object Trace {
+    const val BUCKET_SECONDS = 5
+
+    fun of(values: List<Int?>): List<Int?> = values.chunked(BUCKET_SECONDS).map { chunk ->
+        chunk.filterNotNull().takeIf { it.isNotEmpty() }?.let { known -> (known.sum().toDouble() / known.size).roundToInt() }
+    }
+
+    /** Null for an empty trace. */
+    fun encode(trace: List<Int?>): String? = trace.takeIf { it.isNotEmpty() }?.joinToString(" ") { it?.toString() ?: "-" }
+
+    fun decode(text: String?): List<Int?> = text?.takeIf { it.isNotBlank() }?.split(" ")?.map { it.toIntOrNull() }.orEmpty()
+}

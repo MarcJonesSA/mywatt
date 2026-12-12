@@ -7,6 +7,7 @@ import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.mywatt.app.R
 import com.mywatt.app.ui.showAverages
+import com.mywatt.app.engine.Trace
 import com.mywatt.app.data.history.HistoryDatabase
 import com.mywatt.app.data.history.SessionWithReps
 import com.mywatt.app.databinding.ActivityHistoryDetailBinding
@@ -82,7 +83,9 @@ class HistoryDetailActivity : AppCompatActivity() {
                             0 -> listOf(
                                 ShareImage.write(
                                     this@HistoryDetailActivity, session.sessionName,
-                                    HistoryActivity.formatDate(session.startedAtMs), session.verdict, entry.repResults,
+                                    HistoryActivity.formatDate(session.startedAtMs), session.verdict, session.completed,
+                                    entry.repResults, session.averages,
+                                    Trace.decode(session.powerTrace), Trace.decode(session.targetTrace),
                                 ),
                             ) to "image/png"
                             1 -> SessionFiles.csvs(names, session.sessionId, session.startedAtMs, session.endedAtMs)

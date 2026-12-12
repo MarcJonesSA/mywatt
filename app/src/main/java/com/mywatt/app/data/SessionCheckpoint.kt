@@ -5,6 +5,7 @@ import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.PowerCurve
 import com.mywatt.app.engine.RideAverages
+import com.mywatt.app.engine.Trace
 import com.mywatt.app.engine.RideSecond
 import com.mywatt.app.engine.SessionResult
 import com.mywatt.app.engine.RecoverySetting
@@ -54,6 +55,8 @@ data class SessionCheckpoint(
         light = light,
         offPlan = offPlan,
         averages = RideAverages.of(seconds, reps),
+        powerTrace = Trace.of(seconds.map { it.watts }),
+        targetTrace = Trace.of(seconds.map { it.targetWatts }),
     )
 
     private fun toJson(): String = JSONObject()

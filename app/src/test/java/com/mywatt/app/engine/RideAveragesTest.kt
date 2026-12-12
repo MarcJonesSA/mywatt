@@ -57,4 +57,13 @@ class RideAveragesTest {
         val over = listOf(rep(130, 140, 60, cadenceTarget = 100, cadence = 100))
         assertEquals("kept under 130 W ✗", RideAverages.of(secs(60, 140), over).lines(over)[1].label)
     }
+
+    @Test
+    fun `the share trace is 5 s means, kept as text with gaps`() {
+        val trace = Trace.of(List(5) { 100 } + List(5) { null } + listOf(200, 210))
+        assertEquals(listOf(100, null, 205), trace)
+        assertEquals("100 - 205", Trace.encode(trace))
+        assertEquals(trace, Trace.decode("100 - 205"))
+        assertEquals(emptyList<Int?>(), Trace.decode(Trace.encode(emptyList())))
+    }
 }

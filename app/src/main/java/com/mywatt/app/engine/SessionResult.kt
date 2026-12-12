@@ -25,6 +25,9 @@ data class SessionResult(
     val offPlan: Boolean = false,
     /** Null for a result rebuilt without its seconds. */
     val averages: RideAverages? = null,
+    /** Power and target over the session; see [Trace]. */
+    val powerTrace: List<Int?> = emptyList(),
+    val targetTrace: List<Int?> = emptyList(),
 ) {
     /** The highest HR seen in the session (a rep's peak, which runs 30 s past it); null without a strap. */
     val highestHr: Int? get() = reps.mapNotNull { it.peakHr }.maxOrNull()
@@ -48,6 +51,8 @@ data class SessionResult(
             light = state.session.light,
             offPlan = state.session.offPlan,
             averages = RideAverages.of(seconds, state.reps),
+            powerTrace = Trace.of(seconds.map { it.watts }),
+            targetTrace = Trace.of(seconds.map { it.targetWatts }),
         )
 
         /** The verdict for an FTP test: the estimate and what it was worked out from. */

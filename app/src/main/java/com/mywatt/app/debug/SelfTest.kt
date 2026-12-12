@@ -125,7 +125,7 @@ object SelfTest {
             val nullOk = db.dao().sessionWithReps(id)!!.repResults.single().averageWatts == null
             val curveOk = db.dao().powerBests(db.dao().insert(noPower.copy(powerCurve = mapOf(5 to 400)), 5000, 6000))
                 .map { it.seconds to it.watts } == listOf(5 to 400)
-            "migration v1->v7 ${if (keptOk && nullOk && curveOk) "ok" else "FAILED (kept=$keptOk null=$nullOk curve=$curveOk)"}"
+            "migration v1->v8 ${if (keptOk && nullOk && curveOk) "ok" else "FAILED (kept=$keptOk null=$nullOk curve=$curveOk)"}"
         } finally {
             db.close()
             context.deleteDatabase(name)
