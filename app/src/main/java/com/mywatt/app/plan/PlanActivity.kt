@@ -8,7 +8,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
-import com.mywatt.app.MainActivity
+import com.mywatt.app.session.GetReadyActivity
 import com.mywatt.app.R
 import com.mywatt.app.data.RiderProfile
 import com.mywatt.app.data.RiderSettings
@@ -126,7 +126,7 @@ class PlanActivity : AppCompatActivity() {
             return
         }
         confirmSession(this, settings, session, size) {
-            MainActivity.startSession(this, session.id, it, offPlan = true)
+            GetReadyActivity.start(this, session.id, it, offPlan = true)
         }
     }
 

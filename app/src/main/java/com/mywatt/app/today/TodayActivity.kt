@@ -12,6 +12,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.mywatt.app.MainActivity
+import com.mywatt.app.session.GetReadyActivity
 import com.mywatt.app.R
 import android.widget.Toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -104,7 +105,7 @@ class TodayActivity : AppCompatActivity() {
                 }
             }
             .setPositiveButton(R.string.resume_resume) { _, _ ->
-                MainActivity.startSession(this, checkpoint.sessionId, checkpoint.size, resume = true)
+                GetReadyActivity.start(this, checkpoint.sessionId, checkpoint.size, resume = true)
             }
             .show()
     }
@@ -270,7 +271,7 @@ class TodayActivity : AppCompatActivity() {
     }
 
     private fun start(sessionId: String, size: Double, light: Light = Light.NONE, video: String? = null) {
-        val go = { MainActivity.startSession(this, sessionId, size, light = light, video = video) }
+        val go = { GetReadyActivity.start(this, sessionId, size, light = light, video = video) }
         if (settings.isFtpSet) go() else askForFtpFirst(this, settings) { go() }
     }
 

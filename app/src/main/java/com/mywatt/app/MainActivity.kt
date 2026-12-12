@@ -1,8 +1,6 @@
 package com.mywatt.app
 
 import android.app.Activity
-import android.bluetooth.BluetoothAdapter
-import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.os.Bundle
@@ -13,8 +11,6 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.net.Uri
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -38,19 +34,12 @@ import com.mywatt.app.databinding.ActivityMainBinding
 import com.mywatt.app.debug.SelfTest
 import com.mywatt.app.engine.HeartRateRecovery
 import com.mywatt.app.ride.Ride
+import com.mywatt.app.ride.Connector
 import com.mywatt.app.session.ActiveSession
 import com.mywatt.app.session.SessionActivity
-import com.mywatt.app.session.SessionService
-import com.mywatt.app.engine.SessionController
-import com.mywatt.app.engine.Light
-import com.mywatt.app.engine.Ladder
-import com.mywatt.app.engine.Plan
-import com.mywatt.app.data.SessionCheckpoint
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.showSettingsDialog
 import com.mywatt.app.history.HistoryActivity
-import com.mywatt.app.data.TrainingState
-import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.clock
 import com.mywatt.app.engine.formatDrop
 import com.mywatt.app.library.LibraryActivity
@@ -80,25 +69,7 @@ class MainActivity : AppCompatActivity() {
     private var pickerDevices: List<ScannedDevice> = emptyList()
     private val pickerRows = ArrayList<View>()
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { grants ->
-        if (grants.values.all { it }) {
-            beginConnect()
-        } else {
-            binding.statusText.text = getString(R.string.permission_required)
-        }
-    }
-
-    private val enableBluetoothLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            beginConnect()
-        } else {
-            binding.statusText.text = getString(R.string.bluetooth_disabled)
-        }
-    }
+    private val connector = Connector(this) { binding.statusText.setText(it) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -144,7 +115,6 @@ class MainActivity : AppCompatActivity() {
         ) {
             beginConnect()
         }
-        if (savedInstanceState == null) startRequestedSession(intent)
     }
 
     override fun onResume() {
@@ -175,18 +145,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun beginConnect() {
-        if (!bluetooth.hasPermissions()) {
-            permissionLauncher.launch(BluetoothManager.requiredPermissions())
-            return
-        }
-        if (!bluetooth.isBluetoothEnabled()) {
-            enableBluetoothLauncher.launch(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
-            return
-        }
-        ride.connectedAtElapsedMs = null
-        bluetooth.startScan()
-    }
+    private fun beginConnect() = connector.connect()
 
     private fun observeConnection() {
         lifecycleScope.launch {
@@ -510,49 +469,6 @@ class MainActivity : AppCompatActivity() {
 
     // ------------------------------------------------------- training session
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        startRequestedSession(intent)
-    }
-
-    /**
-     * Starts the library session [EXTRA_START_SESSION] names, from FTP and the recovery
-     * setting as they are now, and opens the session screen. A session already under way
-     * is shown instead of replaced.
-     */
-    private fun startRequestedSession(intent: Intent?) {
-        val id = intent?.getStringExtra(EXTRA_START_SESSION) ?: return
-        intent.removeExtra(EXTRA_START_SESSION)
-        val resume = intent.getBooleanExtra(EXTRA_RESUME, false)
-        intent.removeExtra(EXTRA_RESUME)
-        val video = intent.getStringExtra(EXTRA_VIDEO)
-        intent.removeExtra(EXTRA_VIDEO)
-        if (!ActiveSession.isRunning) {
-            val checkpoint = if (resume) SessionCheckpoint.read(this) else null
-            val resumed = checkpoint?.resume()
-            if (checkpoint != null && resumed != null) {
-                ActiveSession.start(resumed, checkpoint.startedAtMs)
-            } else {
-                val training = TrainingState(this)
-                val session = Ladder.resolve(id, training.ladderRung()) ?: return
-                val size = intent.getDoubleExtra(EXTRA_SIZE, 1.0).takeIf { it in session.sizes } ?: 1.0
-                // A flat day: "Go 85%" eases targets and the HR gate; either choice is ridden light.
-                val light = Light.entries[intent.getIntExtra(EXTRA_LIGHT, 0)]
-                val boost = if (light == Light.EASED) Plan.EASED_PERCENT else training.boostPercent(id, settings.ftpWatts)
-                val setting = if (light == Light.EASED) Plan.easier(settings.recoverySetting) else settings.recoverySetting
-                val built = session.build(settings.ftpWatts, setting, boost, size)
-                    .copy(light = light != Light.NONE, offPlan = intent.getBooleanExtra(EXTRA_OFF_PLAN, false))
-                ActiveSession.start(SessionController(built))
-            }
-            SessionService.start(this)
-        }
-        val session = Intent(this, SessionActivity::class.java)
-        // Something to watch opens over the session screen; the session runs on in its notification.
-        val watch = video?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
-        if (watch != null && runCatching { startActivities(arrayOf(session, watch)) }.isSuccess) return
-        startActivity(session)
-    }
-
     /**
      * Opens the session screen if a session is under way, otherwise the session library
      * to pick one.
@@ -576,40 +492,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
-        /** A [Library] session id to start as soon as this screen is up. */
-        private const val EXTRA_START_SESSION = "start_session"
-        private const val EXTRA_SIZE = "size"
-        private const val EXTRA_RESUME = "resume"
-        private const val EXTRA_LIGHT = "light"
-        private const val EXTRA_VIDEO = "video"
-        private const val EXTRA_OFF_PLAN = "off_plan"
-
-        /**
-         * Starts [sessionId] from this screen, which owns the ride the session runs on:
-         * brought back to the top if it is already open, created (and the bike reconnected)
-         * if not.
-         */
-        fun startSession(
-            context: Context,
-            sessionId: String,
-            size: Double,
-            resume: Boolean = false,
-            light: Light = Light.NONE,
-            video: String? = null,
-            offPlan: Boolean = false,
-        ) {
-            context.startActivity(
-                Intent(context, MainActivity::class.java)
-                    .putExtra(EXTRA_START_SESSION, sessionId)
-                    .putExtra(EXTRA_OFF_PLAN, offPlan)
-                    .putExtra(EXTRA_VIDEO, video)
-                    .putExtra(EXTRA_SIZE, size)
-                    .putExtra(EXTRA_RESUME, resume)
-                    .putExtra(EXTRA_LIGHT, light.ordinal)
-                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            )
-        }
-
         private const val REFRESH_INTERVAL_MS = 1_000L
 
         /** The dial never shrinks below this, however short the screen. */

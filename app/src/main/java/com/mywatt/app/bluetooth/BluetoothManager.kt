@@ -212,6 +212,9 @@ class BluetoothManager(context: Context) {
         handler.postDelayed(scanTimeout, SCAN_DURATION_MS)
     }
 
+    /** True while a scan for the bike or strap is running. */
+    val isScanning: Boolean get() = scanning
+
     fun stopScan() {
         if (!scanning) return
         scanning = false

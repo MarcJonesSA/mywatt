@@ -16,7 +16,7 @@ import com.mywatt.app.databinding.ActivityLibraryBinding
 import com.mywatt.app.engine.Library
 import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Region
-import com.mywatt.app.MainActivity
+import com.mywatt.app.session.GetReadyActivity
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.askForFtpFirst
 
@@ -92,7 +92,7 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     private fun start(session: LibrarySession, size: Double) {
-        MainActivity.startSession(this, session.id, size, offPlan = true)
+        GetReadyActivity.start(this, session.id, size, offPlan = true)
         finish()
     }
 }

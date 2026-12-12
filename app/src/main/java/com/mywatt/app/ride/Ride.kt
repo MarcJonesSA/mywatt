@@ -248,6 +248,13 @@ class Ride private constructor(context: Context) {
         }
     }
 
+    /** A new ride log from now, so a session's log starts with the session. */
+    fun restartRideLog() {
+        if (bluetooth.connectionState.value !is ConnectionState.Connected) return
+        stopRideLog()
+        startRideLog()
+    }
+
     private fun startRideLog() {
         if (rideLog != null) return
         val log = runCatching { RideLog.start(appContext) }.getOrNull() ?: return

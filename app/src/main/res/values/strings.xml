@@ -206,6 +206,17 @@
     <string name="today_boost_offer">+%1$d%% today?</string>
     <string name="today_size_offer">+%1$s today?</string>
     <string name="today_rung_meta">Rung %1$d of %2$d · %3$d min · %4$s</string>
+    <string name="ready_bike">Bike</string>
+    <string name="ready_strap">Strap</string>
+    <string name="ready_searching">searching…</string>
+    <string name="ready_not_found">not found</string>
+    <string name="ready_pick">pick one below</string>
+    <string name="ready_found">%1$s ✓</string>
+    <string name="ready_found_battery">%1$s ✓ · %2$d%%</string>
+    <string name="ready_retry">Retry</string>
+    <string name="ready_pedal">Start pedalling</string>
+    <string name="ready_watts">%1$d W</string>
+    <string name="ready_start">Start session</string>
     <string name="nav_today">Today</string>
     <string name="nav_plan">Plan</string>
     <string name="plan_here">You are here · week %1$d of %2$d</string>

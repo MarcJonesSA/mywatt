@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Before a session: bike and strap, live watts, and Start session once the bike is sending. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="8dp"
+    tools:context=".session.GetReadyActivity">
+
+    <TextView
+        android:id="@+id/titleText"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/text_primary"
+        android:textSize="24sp"
+        tools:text="VO2 5x5" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="12dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <LinearLayout style="@style/ReadyRow">
+
+                <TextView
+                    style="@style/ReadyLabel"
+                    android:text="@string/ready_bike" />
+
+                <TextView
+                    android:id="@+id/bikeStatus"
+                    style="@style/ReadyStatus"
+                    tools:text="Wattbike Atom ✓" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/bikeRetry"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ready_retry" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/ReadyRow">
+
+                <TextView
+                    style="@style/ReadyLabel"
+                    android:text="@string/ready_strap" />
+
+                <TextView
+                    android:id="@+id/strapStatus"
+                    style="@style/ReadyStatus"
+                    tools:text="Polar H10 ✓ · 80%" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/strapRetry"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/ready_retry" />
+            </LinearLayout>
+
+            <!-- Several bikes (or straps) in range: one row each, tap to connect. -->
+            <LinearLayout
+                android:id="@+id/choiceList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/wattsValue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:textColor="@color/text_primary"
+                android:textSize="64sp"
+                tools:text="142 W" />
+
+            <TextView
+                android:id="@+id/wattsHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/ready_pedal"
+                android:textColor="@color/text_secondary"
+                android:textSize="16sp" />
+        </LinearLayout>
+    </ScrollView>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/startButton"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:enabled="false"
+        android:text="@string/ready_start"
+        android:textSize="16sp"
+        app:cornerRadius="16dp" />
+</LinearLayout>
