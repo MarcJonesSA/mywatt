@@ -21,20 +21,31 @@ import com.mywatt.app.engine.LibrarySession
 fun LinearLayout.showSizeChips(session: LibrarySession, selected: Double, ftpWatts: Int, onPick: (Double) -> Unit) {
     removeAllViews()
     orientation = LinearLayout.VERTICAL
-    val long = session.sizes.filter { it !in LibrarySession.SIZES }
-    listOf(LibrarySession.SIZES, long).filter { it.isNotEmpty() }.forEachIndexed { r, sizes ->
+    sizeChipRows(session, ftpWatts).forEachIndexed { r, chips ->
         val row = chipRow(r > 0)
-        sizes.forEachIndexed { i, size ->
-            val allowed = size in session.sizes
-            val minutes = context.getString(R.string.size_chip_minutes, session.minutes(size, ftpWatts))
-            row.addChip(session.sizeLabel(size), size == selected, allowed, i > 0, minutes) { onPick(size) }
-            row.getChildAt(i).contentDescription = context.getString(R.string.size_chip_description, session.sizeLabel(size))
+        chips.forEachIndexed { i, chip ->
+            val under = chip.minutes?.let { context.getString(R.string.size_chip_minutes, it) } ?: "—"
+            row.addChip(chip.label, chip.size == selected, chip.minutes != null, i > 0, under) { onPick(chip.size) }
+            row.getChildAt(i).contentDescription = context.getString(R.string.size_chip_description, chip.label)
         }
         // Long rides line up under the first chips rather than stretching across the row.
-        repeat(LibrarySession.SIZES.size - sizes.size) {
+        repeat(LibrarySession.SIZES.size - chips.size) {
             row.addView(View(context), LinearLayout.LayoutParams(0, 1, 1f).apply { marginStart = dp(6) })
         }
     }
+}
+
+/** One size chip: its [size], [label] and [minutes] at the rider's FTP, null for a size it cannot be ridden at. */
+data class SizeChip(val size: Double, val label: String, val minutes: Int?)
+
+/**
+ * The chips for [session] in rows: 1 to 3 sets (those above its maximum with no minutes,
+ * as they cannot be built), then its long rides if it has any.
+ */
+fun sizeChipRows(session: LibrarySession, ftpWatts: Int): List<List<SizeChip>> {
+    fun chip(size: Double) = SizeChip(size, session.sizeLabel(size), if (size in session.sizes) session.minutes(size, ftpWatts) else null)
+    val long = session.sizes.filter { it !in LibrarySession.SIZES }
+    return listOf(LibrarySession.SIZES, long).filter { it.isNotEmpty() }.map { row -> row.map(::chip) }
 }
 
 /** The Threshold Ladder's rungs, [current] (1-based) highlighted; for show, not for picking. */
