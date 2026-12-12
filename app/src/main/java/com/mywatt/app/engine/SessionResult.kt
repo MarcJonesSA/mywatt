@@ -35,6 +35,14 @@ data class SessionResult(
     /** For an FTP test, the estimate it produced; null otherwise or if the test fell short. */
     val ftpEstimate: Int? get() = ftpTest?.estimate(reps)
 
+    /** This result with what its [seconds] give: power curve, averages and traces. */
+    fun withSeconds(seconds: List<RideSecond>): SessionResult = copy(
+        powerCurve = PowerCurve.of(seconds.map { it.watts }),
+        averages = RideAverages.of(seconds, reps),
+        powerTrace = Trace.of(seconds.map { it.watts }),
+        targetTrace = Trace.of(seconds.map { it.targetWatts }),
+    )
+
     /** One line summing the session up, e.g. "All 3 reps on target · Recovery 60 / 65 / 72 s". */
     val verdict: String get() = if (ftpTest != null) testVerdict(ftpTest, reps, completed) else verdict(reps, completed)
 
@@ -47,13 +55,9 @@ data class SessionResult(
             sessionId = state.session.id,
             ftpWatts = state.session.ftpWatts,
             ftpTest = state.session.ftpTest,
-            powerCurve = PowerCurve.of(seconds.map { it.watts }),
             light = state.session.light,
             offPlan = state.session.offPlan,
-            averages = RideAverages.of(seconds, state.reps),
-            powerTrace = Trace.of(seconds.map { it.watts }),
-            targetTrace = Trace.of(seconds.map { it.targetWatts }),
-        )
+        ).withSeconds(seconds)
 
         /** The verdict for an FTP test: the estimate and what it was worked out from. */
         fun testVerdict(test: FtpTest, reps: List<RepResult>, completed: Boolean): String {

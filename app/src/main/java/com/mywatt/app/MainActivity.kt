@@ -113,7 +113,7 @@ class MainActivity : AppCompatActivity() {
             bluetooth.hasPermissions() &&
             bluetooth.isBluetoothEnabled()
         ) {
-            beginConnect()
+            connector.connect()
         }
     }
 
@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun onConnectButtonClicked() {
         when (bluetooth.connectionState.value) {
-            is ConnectionState.Idle, is ConnectionState.Error -> beginConnect()
+            is ConnectionState.Idle, is ConnectionState.Error -> connector.connect()
             else -> {
                 ride.connectedAtElapsedMs = null
                 bluetooth.disconnect()
@@ -145,7 +145,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun beginConnect() = connector.connect()
 
     private fun observeConnection() {
         lifecycleScope.launch {

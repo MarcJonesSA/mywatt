@@ -3,9 +3,6 @@ package com.mywatt.app.data
 import android.content.Context
 import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.Library
-import com.mywatt.app.engine.PowerCurve
-import com.mywatt.app.engine.RideAverages
-import com.mywatt.app.engine.Trace
 import com.mywatt.app.engine.RideSecond
 import com.mywatt.app.engine.SessionResult
 import com.mywatt.app.engine.RecoverySetting
@@ -51,13 +48,9 @@ data class SessionCheckpoint(
         sessionId = sessionId,
         ftpWatts = ftpWatts,
         ftpTest = Library.byId(sessionId)?.ftpTest,
-        powerCurve = PowerCurve.of(seconds.map { it.watts }),
         light = light,
         offPlan = offPlan,
-        averages = RideAverages.of(seconds, reps),
-        powerTrace = Trace.of(seconds.map { it.watts }),
-        targetTrace = Trace.of(seconds.map { it.targetWatts }),
-    )
+    ).withSeconds(seconds)
 
     private fun toJson(): String = JSONObject()
         .put("sessionId", sessionId)
