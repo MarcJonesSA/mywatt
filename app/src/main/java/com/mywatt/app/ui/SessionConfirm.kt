@@ -76,8 +76,7 @@ fun confirmSession(
         profile.setSession(built)
         dialog.setMessage(message(built))
         // The ladder's rung, not a size, sets its length.
-        chips.removeAllViews()
-        if (session.sizes.size > 1) chips.showSizeChips(session, picked, ::show)
+        if (session.sizes.size > 1) chips.showSizeChips(session, picked, ftp, ::show)
     }
     show(picked)
 }

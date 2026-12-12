@@ -1,5 +1,8 @@
 package com.mywatt.app.ui
 
+import android.text.SpannableString
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
@@ -10,11 +13,12 @@ import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.LibrarySession
 
 /**
- * Fills this container with one chip per session size, [selected] highlighted: 1× to 3×
- * with those above the session's maximum greyed, then a second row of long rides for a
- * session that has them. Used by the Today card, the confirm box and the Plan tab.
+ * Fills this container with one two-line chip per session size ("1.5 sets" over "41 min"
+ * at [ftpWatts]), [selected] highlighted: 1 to 3 sets with those above the session's maximum
+ * greyed, then a second row of long rides for a session that has them. Used by the Today
+ * card, the confirm box and the Plan tab.
  */
-fun LinearLayout.showSizeChips(session: LibrarySession, selected: Double, onPick: (Double) -> Unit) {
+fun LinearLayout.showSizeChips(session: LibrarySession, selected: Double, ftpWatts: Int, onPick: (Double) -> Unit) {
     removeAllViews()
     orientation = LinearLayout.VERTICAL
     val long = session.sizes.filter { it !in LibrarySession.SIZES }
@@ -22,7 +26,8 @@ fun LinearLayout.showSizeChips(session: LibrarySession, selected: Double, onPick
         val row = chipRow(r > 0)
         sizes.forEachIndexed { i, size ->
             val allowed = size in session.sizes
-            row.addChip(session.sizeLabel(size), size == selected, allowed, i > 0) { onPick(size) }
+            val minutes = context.getString(R.string.size_chip_minutes, session.minutes(size, ftpWatts))
+            row.addChip(session.sizeLabel(size), size == selected, allowed, i > 0, minutes) { onPick(size) }
             row.getChildAt(i).contentDescription = context.getString(R.string.size_chip_description, session.sizeLabel(size))
         }
         // Long rides line up under the first chips rather than stretching across the row.
@@ -50,11 +55,24 @@ private fun LinearLayout.chipRow(below: Boolean): LinearLayout {
     return row
 }
 
-private fun LinearLayout.addChip(label: String, selected: Boolean, allowed: Boolean, gap: Boolean, onClick: (() -> Unit)?) {
+/** A chip: [label], with [under] in smaller grey type on a second line when given. */
+private fun LinearLayout.addChip(
+    label: String,
+    selected: Boolean,
+    allowed: Boolean,
+    gap: Boolean,
+    under: String? = null,
+    onClick: (() -> Unit)?,
+) {
     val chip = TextView(context).apply {
-        text = label
+        text = if (under == null) label else SpannableString("$label\n$under").apply {
+            val from = label.length + 1
+            setSpan(RelativeSizeSpan(0.8f), from, length, 0)
+            setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.text_secondary)), from, length, 0)
+        }
         textSize = 15f
         gravity = Gravity.CENTER
+        minHeight = if (under == null) 0 else dp(56)
         setPadding(0, dp(8), 0, dp(8))
         setBackgroundResource(R.drawable.bg_card)
         if (selected) background.mutate().setTint(ContextCompat.getColor(context, R.color.accent))

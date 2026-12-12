@@ -113,7 +113,7 @@ class PlanActivity : AppCompatActivity() {
         chips.setPadding(0, (8 * resources.displayMetrics.density).toInt(), 0, 0)
         when {
             session.rung > 0 -> chips.showRungChips(session.rung)
-            session.sizes.size > 1 -> chips.showSizeChips(session, size) { confirm(session, it) }
+            session.sizes.size > 1 -> chips.showSizeChips(session, size, settings.ftpWatts) { confirm(session, it) }
         }
         if (chips.childCount > 0) row.addView(chips)
         row.setOnClickListener { confirm(session, size) }

@@ -193,7 +193,8 @@
     <string name="today_block">%1$s · week %2$d of %3$d</string>
     <string name="today_meta">%1$s · %2$d min · %3$s</string>
     <string name="size_chip_description">Ride at %1$s</string>
-    <string name="library_confirm_size">Size %1$s · about %2$d min</string>
+    <string name="library_confirm_size">%1$s · about %2$d min</string>
+    <string name="size_chip_minutes">%1$d min</string>
     <string name="today_rest">Rest. Easy spin if you want one.</string>
     <string name="today_rest_short">Rest</string>
     <string name="today_done">Done ✓</string>

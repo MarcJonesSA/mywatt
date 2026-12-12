@@ -193,7 +193,7 @@ class TodayActivity : AppCompatActivity() {
             getString(R.string.today_meta, session.sizeLabel(size), minutes, session.region.label)
         }
         binding.sizeChips.isVisible = session.sizes.size > 1
-        binding.sizeChips.showSizeChips(session, size) { picked ->
+        binding.sizeChips.showSizeChips(session, size, settings.ftpWatts) { picked ->
             training.chooseSize(day.epochDay, picked)
             renderCard(day, done, lastReps)
         }

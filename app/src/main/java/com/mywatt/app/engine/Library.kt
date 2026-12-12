@@ -68,7 +68,7 @@ data class LibrarySession(
     val sizes: List<Double>
         get() = SIZES.filter { it <= maxSize } + longRideHours.map { it * 3600 / steadySeconds!! }
 
-    /** "1.5×", or "2 h" for a long ride. */
+    /** "1 set", "1.5 sets", or "2 h" for a long ride. */
     fun sizeLabel(size: Double): String {
         val hours = longRideHours.getOrNull(sizes.indexOf(size) - SIZES.count { it <= maxSize })
         return if (hours != null) Library.formatNumber(hours) + " h" else Library.sizeLabel(size)
@@ -215,8 +215,8 @@ object Library {
     /** The FTP durations are worked out at; only the ramp depends on it. */
     const val NOMINAL_FTP = 200
 
-    /** "1×", "1.5×". */
-    fun sizeLabel(size: Double): String = formatNumber(size) + "×"
+    /** "1 set", "1.5 sets". */
+    fun sizeLabel(size: Double): String = formatNumber(size) + if (size == 1.0) " set" else " sets"
 
     /** 2.0 reads "2", 2.5 reads "2.5". */
     fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
