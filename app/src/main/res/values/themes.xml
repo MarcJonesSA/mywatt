@@ -83,13 +83,4 @@
         <item name="android:background">?attr/selectableItemBackground</item>
     </style>
 
-    <style name="HomeButton" parent="Widget.Material3.Button.TonalButton">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">52dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:textColor">@color/text_primary</item>
-        <item name="android:textSize">15sp</item>
-        <item name="backgroundTint">@color/surface_variant</item>
-        <item name="cornerRadius">16dp</item>
-    </style>
 </resources>

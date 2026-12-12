@@ -165,8 +165,7 @@
     <string name="results_no_power">No data</string>
 
     <!-- Session library. -->
-    <string name="library_title">Sessions</string>
-    <string name="action_close">Close</string>
+    <string name="library_title">Rides</string>
     <string name="library_row_title">%1$s · %2$d min</string>
     <string name="library_ftp_first_title">Set your FTP first</string>
     <string name="library_ftp_first_message">Every session\'s targets are worked out from your FTP. If you don\'t know it, start with 200 W and ride TEST Ramp.</string>
@@ -201,7 +200,9 @@
     <string name="today_easing">Easing back in.</string>
     <string name="today_start">Start</string>
     <string name="today_this_week">THIS WEEK</string>
-    <string name="today_quick_ride">Quick Ride</string>
+    <string name="today_free_ride">Free ride</string>
+    <string name="rides_quick_ride">Quick Ride</string>
+    <string name="rides_quick_ride_why">Free ride, no session</string>
     <string name="today_settings">Settings</string>
     <string name="today_gap">Last session was %1$s — what\'ve you been up to?</string>
     <string name="today_boost_offer">+%1$d%% today?</string>
@@ -220,10 +221,11 @@
     <string name="ready_start">Start session</string>
     <string name="nav_today">Today</string>
     <string name="nav_plan">Plan</string>
+    <string name="nav_rides">Rides</string>
     <string name="plan_here">You are here · week %1$d of %2$d</string>
     <string name="plan_block">%1$s · %2$d weeks · from %3$s</string>
     <string name="plan_rung">%1$s · rung %2$d of %3$d</string>
-    <string name="plan_all_sessions">All sessions</string>
+
     <string name="today_watch">Watch something</string>
     <string name="today_flat">Feeling flat?</string>
     <string name="today_flat_ease">Go 85%</string>

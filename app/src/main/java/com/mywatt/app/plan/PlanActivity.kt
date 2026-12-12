@@ -1,6 +1,5 @@
 package com.mywatt.app.plan
 
-import android.content.Intent
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -21,7 +20,6 @@ import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlanBlock
 import com.mywatt.app.engine.PlannedDay
-import com.mywatt.app.library.LibraryActivity
 import com.mywatt.app.ui.Tab
 import com.mywatt.app.ui.askForFtpFirst
 import com.mywatt.app.ui.confirmSession
@@ -33,8 +31,7 @@ import com.mywatt.app.ui.showSizeChips
 /**
  * The Plan tab: the current block and those ahead as a timeline, each with its weeks, what
  * it builds and its sessions (size chips, or the ladder's rungs, and a one-line why). A
- * session tapped here is confirmed and ridden as a free ride: it ticks no day. "All
- * sessions" at the bottom opens the library.
+ * session tapped here is confirmed and ridden as a free ride: it ticks no day.
  */
 class PlanActivity : AppCompatActivity() {
 
@@ -84,11 +81,7 @@ class PlanActivity : AppCompatActivity() {
             list.addView(blockCard(block))
             block.sessions.forEach { list.addView(sessionRow(it)) }
         }
-        val all = layoutInflater.inflate(R.layout.item_list_header, list, false) as TextView
-        all.setText(R.string.plan_all_sessions)
-        all.setTextColor(ContextCompat.getColor(this, R.color.accent))
-        all.setOnClickListener { startActivity(Intent(this, LibraryActivity::class.java)) }
-        list.addView(all)
+
     }
 
     private fun blockCard(block: PlanBlock) = layoutInflater.inflate(R.layout.item_list_row, binding.planList, false).apply {

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Home: today's planned session, this week's strip, and the way to everything else. The
-     middle scrolls; Quick Ride and the bottom nav stay pinned above the navigation bar. -->
+     middle scrolls; the bottom nav stays pinned above the navigation bar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -243,20 +243,20 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:orientation="horizontal" />
+
+            <!-- A ride with no session: one small link. -->
+            <TextView
+                android:id="@+id/freeRideLink"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:padding="10dp"
+                android:text="@string/today_free_ride"
+                android:textColor="@color/text_secondary"
+                android:textSize="14sp" />
         </LinearLayout>
     </ScrollView>
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingTop="8dp">
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/quickRideButton"
-            style="@style/HomeButton"
-            android:text="@string/today_quick_ride" />
-    </LinearLayout>
 
     <include
         android:id="@+id/nav"

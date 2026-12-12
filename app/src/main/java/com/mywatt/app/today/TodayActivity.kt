@@ -77,7 +77,7 @@ class TodayActivity : AppCompatActivity() {
         profile = RiderProfile(this)
         training = TrainingState(this)
 
-        binding.quickRideButton.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
+        binding.freeRideLink.setOnClickListener { startActivity(Intent(this, MainActivity::class.java)) }
         setupBottomNav(binding.nav, Tab.TODAY) { render() }
 
         if (savedInstanceState == null && !profile.entryQuestionsDone) {
