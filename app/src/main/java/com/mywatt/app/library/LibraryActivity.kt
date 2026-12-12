@@ -21,7 +21,6 @@ import com.mywatt.app.engine.LibrarySession
 import com.mywatt.app.engine.Region
 import com.mywatt.app.session.GetReadyActivity
 import com.mywatt.app.ui.padForSystemBars
-import com.mywatt.app.ui.askForFtpFirst
 
 /**
  * The Rides tab: Quick Ride (a free ride, no session) first, then every library session
@@ -73,20 +72,14 @@ class LibraryActivity : AppCompatActivity() {
     }
 
     private fun confirm(session: LibrarySession) {
-        if (!settings.isFtpSet) {
-            askForFtpFirst(this, settings) { confirm(session) }
-            return
-        }
         val resolved = Ladder.resolve(session.id, TrainingState(this).ladderRung()) ?: return
         val size = minOf(
             Plan.defaultSize(RiderProfile(this).weeklyHours, session.id) + TrainingState(this).sizeStep(session.id),
             session.maxSize,
         )
-        confirmSession(this, settings, resolved, size) { start(session, it) }
-    }
-
-    private fun start(session: LibrarySession, size: Double) {
-        GetReadyActivity.start(this, session.id, size, offPlan = true)
-        finish()
+        confirmSession(this, settings, resolved, size) {
+            GetReadyActivity.start(this, session.id, it, offPlan = true)
+            finish()
+        }
     }
 }

@@ -16,8 +16,8 @@ import com.mywatt.app.engine.Session
 /**
  * The box that confirms a session before it starts: why, the FTP its targets come from,
  * the targets, a profile and size chips starting at [size]. Start hands back the size
- * picked; Change FTP edits settings ([onFtpChanged]) and asks again. Used by the library
- * and the Plan tab.
+ * picked; Change FTP edits settings ([onFtpChanged]) and asks again. With no FTP set yet,
+ * the FTP box comes first. Used by the Rides and Plan tabs.
  */
 fun confirmSession(
     activity: Activity,
@@ -27,6 +27,10 @@ fun confirmSession(
     onFtpChanged: () -> Unit = {},
     onStart: (Double) -> Unit,
 ) {
+    if (!settings.isFtpSet) {
+        askForFtpFirst(activity, settings) { confirmSession(activity, settings, session, size, onFtpChanged, onStart) }
+        return
+    }
     val ftp = settings.ftpWatts
     var picked = size
     fun message(built: Session) = buildString {

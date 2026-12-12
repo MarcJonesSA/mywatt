@@ -21,7 +21,6 @@ import com.mywatt.app.engine.Plan
 import com.mywatt.app.engine.PlanBlock
 import com.mywatt.app.engine.PlannedDay
 import com.mywatt.app.ui.Tab
-import com.mywatt.app.ui.askForFtpFirst
 import com.mywatt.app.ui.confirmSession
 import com.mywatt.app.ui.padForSystemBars
 import com.mywatt.app.ui.setupBottomNav
@@ -113,14 +112,8 @@ class PlanActivity : AppCompatActivity() {
         return row
     }
 
-    private fun confirm(session: LibrarySession, size: Double) {
-        if (!settings.isFtpSet) {
-            askForFtpFirst(this, settings) { confirm(session, size) }
-            return
-        }
-        confirmSession(this, settings, session, size) {
-            GetReadyActivity.start(this, session.id, it, offPlan = true)
-        }
+    private fun confirm(session: LibrarySession, size: Double) = confirmSession(this, settings, session, size) {
+        GetReadyActivity.start(this, session.id, it, offPlan = true)
     }
 
     companion object {
