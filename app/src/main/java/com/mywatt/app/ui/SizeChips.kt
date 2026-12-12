@@ -1,7 +1,7 @@
 package com.mywatt.app.ui
 
 import android.text.SpannableString
-import android.text.style.ForegroundColorSpan
+
 import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.View
@@ -24,8 +24,9 @@ fun LinearLayout.showSizeChips(session: LibrarySession, selected: Double, ftpWat
     sizeChipRows(session, ftpWatts).forEachIndexed { r, chips ->
         val row = chipRow(r > 0)
         chips.forEachIndexed { i, chip ->
-            val under = chip.minutes?.let { context.getString(R.string.size_chip_minutes, it) } ?: "—"
-            row.addChip(chip.label, chip.size == selected, chip.minutes != null, i > 0, under) { onPick(chip.size) }
+            // A size it cannot be ridden at shows no minutes, dimmed and not tappable.
+            val under = chip.minutes?.let { context.getString(R.string.size_chip_minutes, it) }
+            row.addChip(chip.label, chip.size == selected, chip.minutes != null, i > 0, under, tall = true) { onPick(chip.size) }
             row.getChildAt(i).contentDescription = context.getString(R.string.size_chip_description, chip.label)
         }
         // Long rides line up under the first chips rather than stretching across the row.
@@ -66,24 +67,26 @@ private fun LinearLayout.chipRow(below: Boolean): LinearLayout {
     return row
 }
 
-/** A chip: [label], with [under] in smaller grey type on a second line when given. */
+/**
+ * A chip: [label], with [under] in smaller type on a second line when given, both white on
+ * either background. A [tall] chip keeps the two-line height with or without [under].
+ */
 private fun LinearLayout.addChip(
     label: String,
     selected: Boolean,
     allowed: Boolean,
     gap: Boolean,
     under: String? = null,
+    tall: Boolean = false,
     onClick: (() -> Unit)?,
 ) {
     val chip = TextView(context).apply {
         text = if (under == null) label else SpannableString("$label\n$under").apply {
-            val from = label.length + 1
-            setSpan(RelativeSizeSpan(0.8f), from, length, 0)
-            setSpan(ForegroundColorSpan(ContextCompat.getColor(context, R.color.text_secondary)), from, length, 0)
+            setSpan(RelativeSizeSpan(0.8f), label.length + 1, length, 0)
         }
         textSize = 15f
         gravity = Gravity.CENTER
-        minHeight = if (under == null) 0 else dp(56)
+        minHeight = if (tall) dp(56) else 0
         setPadding(0, dp(8), 0, dp(8))
         setBackgroundResource(R.drawable.bg_card)
         if (selected) background.mutate().setTint(ContextCompat.getColor(context, R.color.accent))
