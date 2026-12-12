@@ -68,7 +68,7 @@ data class LibrarySession(
     val sizes: List<Double>
         get() = SIZES.filter { it <= maxSize } + longRideHours.map { it * 3600 / steadySeconds!! }
 
-    /** "1 set", "1.5 sets", or "2 h" for a long ride. */
+    /** "1 rep", "1.5 reps", or "2 h" for a long ride. */
     fun sizeLabel(size: Double): String {
         val hours = longRideHours.getOrNull(sizes.indexOf(size) - SIZES.count { it <= maxSize })
         return if (hours != null) Library.formatNumber(hours) + " h" else Library.sizeLabel(size)
@@ -215,8 +215,8 @@ object Library {
     /** The FTP durations are worked out at; only the ramp depends on it. */
     const val NOMINAL_FTP = 200
 
-    /** "1 set", "1.5 sets". */
-    fun sizeLabel(size: Double): String = formatNumber(size) + if (size == 1.0) " set" else " sets"
+    /** "1 rep", "1.5 reps": how many times the set of intervals is ridden. */
+    fun sizeLabel(size: Double): String = formatNumber(size) + if (size == 1.0) " rep" else " reps"
 
     /** 2.0 reads "2", 2.5 reads "2.5". */
     fun formatNumber(value: Double): String = if (value % 1.0 == 0.0) value.toInt().toString() else value.toString()
@@ -238,7 +238,7 @@ object Library {
         region: VO2max
         max: 2.5
         mode: NumberFirst
-        why: Short on/off bursts that keep you near VO2max for longer than steady reps.
+        why: Short on/off bursts that keep you near VO2max for longer than steady intervals.
         blocks: 3 x [13 x [rep 30s @120, easy 15s @60]] between [easy 3m @50]
 
         id: vo2-5x5
@@ -246,7 +246,7 @@ object Library {
         region: VO2max
         max: 2.5
         mode: Dial
-        why: Five long VO2max reps to stretch your aerobic ceiling.
+        why: Five long VO2max intervals to stretch your aerobic ceiling.
         blocks: 5 x [rep 5m @108, gated]
 
         id: vo2-3x3
@@ -254,7 +254,7 @@ object Library {
         region: VO2max
         max: 2.5
         mode: NumberFirst
-        why: Three harder, shorter VO2max reps when time is tight.
+        why: Three harder, shorter VO2max intervals when time is tight.
         blocks: 3 x [rep 3m @115, gated]
 
         id: piano-fingers

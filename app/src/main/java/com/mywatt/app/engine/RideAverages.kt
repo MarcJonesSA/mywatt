@@ -5,7 +5,7 @@ import kotlin.math.roundToInt
 /** One second of a session: raw [watts], [hr], the [targetWatts] asked for, and whether it was recovery. */
 data class RideSecond(val watts: Int?, val hr: Int?, val targetWatts: Int?, val recovery: Boolean)
 
-/** One line of the averages: a big [value] ("212 W") and what it is ("rep average · target 220"). */
+/** One line of the averages: a big [value] ("212 W") and what it is ("interval average · target 220"). */
 data class AverageLine(val value: String, val label: String)
 
 /**
@@ -33,12 +33,12 @@ data class RideAverages(
         val out = ArrayList<AverageLine>()
         val cap = weighted(reps) { it.targetWatts }
         if (reps.any { it.cadenceTarget != null }) {
-            repAvgRpm?.let { out += AverageLine("$it rpm", "rep average · target ${weighted(reps) { r -> r.cadenceTarget }}") }
+            repAvgRpm?.let { out += AverageLine("$it rpm", "interval average · target ${weighted(reps) { r -> r.cadenceTarget }}") }
             if (repAvgWatts != null && cap != null) {
                 out += AverageLine("$repAvgWatts W", "kept under $cap W " + if (repAvgWatts <= cap) "✓" else "✗")
             }
         } else if (repAvgWatts != null) {
-            out += AverageLine("$repAvgWatts W", "rep average · target $cap")
+            out += AverageLine("$repAvgWatts W", "interval average · target $cap")
         }
         rideAvgWatts?.let { out += AverageLine("$it W", "whole ride · ${(rideDurationSec / 60.0).roundToInt()} min") }
         if (recoveryCount > 0 && recoveryAvgWatts != null) {

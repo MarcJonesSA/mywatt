@@ -50,7 +50,7 @@ class SessionControllerTest {
         assertTrue(controller.ended)
         assertFalse(result!!.completed)
         assertEquals(listOf(200), result.reps.map { it.averageWatts })
-        assertEquals("All 1 reps on target · Ended early", result.verdict)
+        assertEquals("1 of 1 intervals held · Ended early", result.verdict)
 
         val frozen = controller.state.value
         controller.ticks(50)
@@ -75,7 +75,7 @@ class SessionControllerTest {
         assertTrue(result!!.completed)
         assertTrue(controller.state.value.finished)
         assertEquals(listOf(30), result.reps.map { it.recoverySeconds })
-        assertEquals("All 1 reps on target · Recovery 30 s", result.verdict)
+        assertEquals("1 of 1 intervals held · Recovery 30 s", result.verdict)
     }
 
     @Test

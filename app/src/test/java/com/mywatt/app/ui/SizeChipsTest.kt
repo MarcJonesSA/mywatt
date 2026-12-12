@@ -30,7 +30,7 @@ class SizeChipsTest {
     fun `cadence drills grey out 2,5 and 3 sets`() {
         val chips = sizeChipRows(Library.byId("cadence-drills")!!, 250).single()
         assertEquals(listOf(true, true, true, false, false), chips.map { it.minutes != null })
-        assertEquals("2.5 sets", chips[3].label)
+        assertEquals("2.5 reps", chips[3].label)
     }
 
     @Test

@@ -39,7 +39,7 @@ class HistoryRecordsTest {
             ),
             record,
         )
-        assertEquals("1 of 2 reps on target · Recovery 95 s · Gate timed out on rep 2 · Ended early", record.verdict)
+        assertEquals("1 of 2 intervals held · Recovery 95 s · Gate timed out on interval 2 · Ended early", record.verdict)
     }
 
     @Test

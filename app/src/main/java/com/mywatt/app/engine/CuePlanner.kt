@@ -132,9 +132,9 @@ class CuePlanner(private val settings: CueSettings = CueSettings()) {
         }
         val wasRecovered = before?.blockIndex == state.blockIndex && before.recovered
         if (state.recovered && !wasRecovered) {
-            out += Cue("Recovered, next rep in ${state.releaseIn}")
+            out += Cue("Recovered, next interval in ${state.releaseIn}")
         } else if (!state.recovered && state.releaseIn == NEXT_REP_WARNING) {
-            out += Cue("Next rep in $NEXT_REP_WARNING")
+            out += Cue("Next interval in $NEXT_REP_WARNING")
         }
         return out
     }

@@ -66,7 +66,7 @@ class SessionTest {
     @Test
     fun `blocks carry a label for the status line`() {
         assertEquals("Warm-up", WarmUp(1).label)
-        assertEquals("Rep", Rep(1, 1).label)
+        assertEquals("Interval", Rep(1, 1).label)
         assertEquals("Recovery", Recovery().label)
         assertEquals("Cool-down", CoolDown(1).label)
     }

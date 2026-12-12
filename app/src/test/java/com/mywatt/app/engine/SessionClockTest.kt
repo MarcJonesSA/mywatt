@@ -29,7 +29,7 @@ class SessionClockTest {
         assertEquals(List(3) { null }, result.reps.map { it.band })
         assertEquals(listOf(120, 120, 120), result.reps.map { it.recoverySeconds })
         assertEquals(
-            "0 of 3 reps on target · 3 without power data · Recovery 120 / 120 / 120 s",
+            "0 of 3 intervals held · 3 without power data · Recovery 120 / 120 / 120 s",
             result.verdict,
         )
     }

@@ -86,7 +86,7 @@ abstract class HistoryDao {
 }
 
 /** The training history: one row per session, one per rep. */
-@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 8, exportSchema = false)
+@Database(entities = [SessionRecord::class, RepRecord::class, PowerBestRecord::class], version = 9, exportSchema = false)
 abstract class HistoryDatabase : RoomDatabase() {
     abstract fun dao(): HistoryDao
 
@@ -102,7 +102,7 @@ abstract class HistoryDatabase : RoomDatabase() {
         /** Opens the database in [fileName]; [get] for the app's own history. */
         fun open(context: Context, fileName: String): HistoryDatabase =
             Room.databaseBuilder(context.applicationContext, HistoryDatabase::class.java, fileName)
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .build()
 
         /** Version 5 marks sessions ridden light on a flat day. */
@@ -134,6 +134,20 @@ abstract class HistoryDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `session_results` ADD COLUMN `powerTrace` TEXT")
                 db.execSQL("ALTER TABLE `session_results` ADD COLUMN `targetTrace` TEXT")
+            }
+        }
+
+        /** Version 9 rewords saved verdicts: a single effort is an interval, not a rep. */
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    " reps on target" to " intervals held",
+                    "timed out on rep " to "timed out on interval ",
+                    "first rep" to "first interval",
+                    "No reps" to "No intervals",
+                ).forEach { (from, to) ->
+                    db.execSQL("UPDATE `session_results` SET `verdict` = REPLACE(`verdict`, ?, ?)", arrayOf(from, to))
+                }
             }
         }
 

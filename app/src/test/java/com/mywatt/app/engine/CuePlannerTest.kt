@@ -76,7 +76,7 @@ class CuePlannerTest {
             }
         })
         val first = texts(heard, 1)
-        assertEquals(listOf("HR coming down", "Recovered, next rep in 10"), first)
+        assertEquals(listOf("HR coming down", "Recovered, next interval in 10"), first)
         assertTrue(texts(heard, 3).isEmpty())
         assertEquals("That's the max rest, go", texts(heard, 4).first())
     }
@@ -85,8 +85,8 @@ class CuePlannerTest {
     fun `with no HR the fallback warns 10 s before the next rep`() {
         val session = Session("F", listOf(Rep(60, 250), Recovery(HrGate()), Rep(20, 250), CoolDown(5)))
         val heard = ride(session, hr = { null })
-        assertEquals(listOf("Next rep in 10", "3", "2", "1"), texts(heard, 1))
-        assertEquals(110, heard.first { it.third == "Next rep in 10" }.second)
+        assertEquals(listOf("Next interval in 10", "3", "2", "1"), texts(heard, 1))
+        assertEquals(110, heard.first { it.third == "Next interval in 10" }.second)
     }
 
     @Test

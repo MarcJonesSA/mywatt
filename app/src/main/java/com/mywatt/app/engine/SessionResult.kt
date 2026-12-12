@@ -43,7 +43,7 @@ data class SessionResult(
         targetTrace = Trace.of(seconds.map { it.targetWatts }),
     )
 
-    /** One line summing the session up, e.g. "All 3 reps on target · Recovery 60 / 65 / 72 s". */
+    /** One line summing the session up, e.g. "3 of 3 intervals held · Recovery 60 / 65 / 72 s". */
     val verdict: String get() = if (ftpTest != null) testVerdict(ftpTest, reps, completed) else verdict(reps, completed)
 
     companion object {
@@ -79,21 +79,17 @@ data class SessionResult(
          * order, which reps' gates timed out, and whether the session was ended early.
          */
         fun verdict(reps: List<RepResult>, completed: Boolean): String {
-            if (reps.isEmpty()) return if (completed) "No reps" else "Ended before the first rep"
+            if (reps.isEmpty()) return if (completed) "No intervals" else "Ended before the first interval"
             val parts = ArrayList<String>()
             val onTarget = reps.count { it.band == Band.GREEN }
             val noPower = reps.count { it.averageWatts == null }
-            parts += if (onTarget == reps.size) {
-                "All ${reps.size} reps on target"
-            } else {
-                "$onTarget of ${reps.size} reps on target"
-            }
+            parts += "$onTarget of ${reps.size} intervals held"
             if (noPower > 0) parts += "$noPower without power data"
             val recoveries = reps.mapNotNull { it.recoverySeconds }
             if (recoveries.isNotEmpty()) parts += "Recovery " + recoveries.joinToString(" / ") + " s"
             val timedOut = reps.filter { it.gateTimedOut }
             if (timedOut.isNotEmpty()) {
-                parts += "Gate timed out on rep " + timedOut.joinToString(", ") { it.repNumber.toString() }
+                parts += "Gate timed out on interval " + timedOut.joinToString(", ") { it.repNumber.toString() }
             }
             if (!completed) parts += "Ended early"
             return parts.joinToString(" · ")

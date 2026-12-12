@@ -26,7 +26,7 @@ class CadenceScoringTest {
         assertEquals(98, rep.averageCadence)
         assertEquals(100, rep.cadenceTarget)
         assertEquals(Band.GREEN, rep.band)
-        assertEquals("All 1 reps on target", SessionResult.verdict(listOf(rep), completed = true))
+        assertEquals("1 of 1 intervals held", SessionResult.verdict(listOf(rep), completed = true))
     }
 
     @Test

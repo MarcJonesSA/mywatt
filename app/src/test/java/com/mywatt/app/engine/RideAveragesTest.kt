@@ -32,7 +32,7 @@ class RideAveragesTest {
         assertNull(a.repAvgRpm)
         assertEquals(
             listOf(
-                AverageLine("214 W", "rep average · target 220"),
+                AverageLine("214 W", "interval average · target 220"),
                 AverageLine("${a.rideAvgWatts} W", "whole ride · 6 min"),
                 AverageLine("80 W", "recoveries · 2 × 0:45"),
             ),
@@ -52,7 +52,7 @@ class RideAveragesTest {
     fun `a cadence session headlines rpm and keeps watts under the cap`() {
         val reps = listOf(rep(130, 125, 60, cadenceTarget = 100, cadence = 97), rep(130, 129, 60, cadenceTarget = 100, cadence = 99))
         val lines = RideAverages.of(secs(120, 127), reps).lines(reps)
-        assertEquals(AverageLine("98 rpm", "rep average · target 100"), lines[0])
+        assertEquals(AverageLine("98 rpm", "interval average · target 100"), lines[0])
         assertEquals(AverageLine("127 W", "kept under 130 W ✓"), lines[1])
         val over = listOf(rep(130, 140, 60, cadenceTarget = 100, cadence = 100))
         assertEquals("kept under 130 W ✗", RideAverages.of(secs(60, 140), over).lines(over)[1].label)

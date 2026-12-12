@@ -57,8 +57,8 @@ class SessionSizeTest {
         val long = z2.sizes.drop(LibrarySession.SIZES.size)
         assertEquals(listOf("2 h", "2.5 h", "3 h"), long.map { z2.sizeLabel(it) })
         assertEquals(listOf(7200, 9000, 10800), long.map { reps("z2-45", it).single().seconds })
-        assertEquals("1.5 sets", z2.sizeLabel(1.5))
-        assertEquals("1 set", z2.sizeLabel(1.0))
+        assertEquals("1.5 reps", z2.sizeLabel(1.5))
+        assertEquals("1 rep", z2.sizeLabel(1.0))
     }
 
     @Test

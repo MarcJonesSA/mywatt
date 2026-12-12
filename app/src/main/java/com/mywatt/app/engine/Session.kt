@@ -38,7 +38,7 @@ data class WarmUp(
 /** What a [Rep] is, which decides its label and whether the gear nag applies. */
 enum class RepKind(val label: String, val gearNag: Boolean) {
     /** A hard interval. */
-    INTERVAL("Rep", true),
+    INTERVAL("Interval", true),
 
     /** A long block held at one effort, e.g. a Z2 ride; no low-gear nag. */
     STEADY("Steady", false),
@@ -164,7 +164,7 @@ data class HrGate(
     val maxSeconds: Int = setting.timeoutSeconds,
     /**
      * Once HR has come down, the next rep starts this many seconds later, so the rider
-     * hears "next rep in 10" and can get ready. Not on a timeout, which releases at once.
+     * hears "next interval in 10" and can get ready. Not on a timeout, which releases at once.
      * 0 (release at once) unless set; the library sets [DEFAULT_LEAD_IN_SECONDS].
      */
     val leadInSeconds: Int = 0,

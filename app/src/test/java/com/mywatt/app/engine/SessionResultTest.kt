@@ -32,14 +32,14 @@ class SessionResultTest {
     @Test
     fun `every rep on target`() {
         val reps = listOf(rep(1, 252, 60), rep(2, 249, 65), rep(3, 246, 72))
-        assertEquals("All 3 reps on target · Recovery 60 / 65 / 72 s", SessionResult.verdict(reps, completed = true))
+        assertEquals("3 of 3 intervals held · Recovery 60 / 65 / 72 s", SessionResult.verdict(reps, completed = true))
     }
 
     @Test
     fun `some reps missed and a gate timed out`() {
         val reps = listOf(rep(1, 252, 60), rep(2, 230, 65), rep(3, 210, 240, timedOut = true))
         assertEquals(
-            "1 of 3 reps on target · Recovery 60 / 65 / 240 s · Gate timed out on rep 3",
+            "1 of 3 intervals held · Recovery 60 / 65 / 240 s · Gate timed out on interval 3",
             SessionResult.verdict(reps, completed = true),
         )
     }
@@ -47,13 +47,13 @@ class SessionResultTest {
     @Test
     fun `ended early`() {
         val reps = listOf(rep(1, 252, 60), rep(2, 249, null))
-        assertEquals("All 2 reps on target · Recovery 60 s · Ended early", SessionResult.verdict(reps, completed = false))
+        assertEquals("2 of 2 intervals held · Recovery 60 s · Ended early", SessionResult.verdict(reps, completed = false))
     }
 
     @Test
     fun `no reps`() {
-        assertEquals("No reps", SessionResult.verdict(emptyList(), completed = true))
-        assertEquals("Ended before the first rep", SessionResult.verdict(emptyList(), completed = false))
+        assertEquals("No intervals", SessionResult.verdict(emptyList(), completed = true))
+        assertEquals("Ended before the first interval", SessionResult.verdict(emptyList(), completed = false))
     }
 
     @Test
@@ -63,7 +63,7 @@ class SessionResultTest {
         assertEquals("Three by One", result.sessionName)
         assertTrue(result.reps.isEmpty())
         assertFalse(result.completed)
-        assertEquals("Ended before the first rep", result.verdict)
+        assertEquals("Ended before the first interval", result.verdict)
     }
 
     @Test

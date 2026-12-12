@@ -13,7 +13,7 @@ import com.mywatt.app.engine.Ladder
 import com.mywatt.app.engine.LibrarySession
 
 /**
- * Fills this container with one two-line chip per session size ("1.5 sets" over "41 min"
+ * Fills this container with one two-line chip per session size ("1.5 reps" over "41 min"
  * at [ftpWatts]), [selected] highlighted: 1 to 3 sets with those above the session's maximum
  * greyed, then a second row of long rides for a session that has them. Used by the Today
  * card, the confirm box and the Plan tab.

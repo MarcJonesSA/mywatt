@@ -79,7 +79,7 @@ class SessionRunnerTest {
         assertEquals(Band.ORANGE, first.band)
         // Gear 12 at the start of the rep: no nag.
         assertFalse(first.gearNag)
-        assertEquals("Rep 1/3 · 250 W · avg 240 W · 1:00 left", first.statusLine)
+        assertEquals("Interval 1/3 · 250 W · avg 240 W · 1:00 left", first.statusLine)
     }
 
     @Test
@@ -208,7 +208,7 @@ class SessionRunnerTest {
         List(10) { Tick(80, 100) } + List(20, repTick) + List(recoverySeconds, recoveryTick) + List(20) { Tick(80, 100) }
 
     @Test
-    fun `seconds without power are left out of the rep average, not counted as zero`() {
+    fun `seconds without power are left out of the interval average, not counted as zero`() {
         val ride = shortRide(
             repTick = { i -> Tick(if (i < 10) 200 else null, 140) },
             recoveryTick = { Tick(80, 100) },

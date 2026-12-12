@@ -120,7 +120,7 @@ data class SessionState(
     /** Results for every rep completed so far, in order. */
     val reps: List<RepResult>,
     val finished: Boolean,
-    /** One line for the screen, e.g. "Rep 2/3 · 250 W · avg 243 W · 0:41 left". */
+    /** One line for the screen, e.g. "Interval 2/3 · 250 W · avg 243 W · 0:41 left". */
     val statusLine: String,
     /** The target of an unscored block (warm-up, build, easy, cool-down) that has one; null otherwise. */
     val easyTargetWatts: Int? = null,
@@ -707,7 +707,7 @@ class SessionRunner(
             append("Recovery $repNumber/${session.repCount} · ")
             val releaseAt = recoveryReleaseAt
             if (releaseAt != null) {
-                append("Recovered · next rep in ${clock(releaseAt - secondsIn)}")
+                append("Recovered · next interval in ${clock(releaseAt - secondsIn)}")
                 return@buildString
             }
             append(if (phase == RecoveryPhase.BUILDING) "Building" else "Recovering")

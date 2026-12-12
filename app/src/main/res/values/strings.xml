@@ -62,9 +62,9 @@
     <string name="ftp_dialog_cancel">Cancel</string>
     <string name="ftp_invalid">Enter an FTP between %1$d and %2$d watts</string>
     <string name="smoothing_hint">Power smoothing</string>
-    <string name="recovery_setting_title">Recovery between reps</string>
+    <string name="recovery_setting_title">Recovery between intervals</string>
     <string name="recovery_setting_row">%1$s — %2$s</string>
-    <string name="recovery_setting_info">The next rep starts once your heart rate has come down %1$d%% of the way from its peak back to where it was before the rep, and not before %2$d s. If it has not come down after %3$d s, the next rep starts anyway.</string>
+    <string name="recovery_setting_info">The next interval starts once your heart rate has come down %1$d%% of the way from its peak back to where it was before the interval, and not before %2$d s. If it has not come down after %3$d s, the next interval starts anyway.</string>
     <string name="recovery_setting_info_more">About %1$s</string>
     <string name="results_recovery_setting">Recovery setting: %1$s</string>
     <string name="smoothing_invalid">Enter a smoothing window between %1$d and %2$d seconds</string>
@@ -88,7 +88,7 @@
     <string name="action_start_session">Start session</string>
     <string name="action_resume_session">Back to session</string>
     <string name="session_start">Start</string>
-    <string name="session_rep_of">Rep %1$d of %2$d</string>
+    <string name="session_rep_of">Interval %1$d of %2$d</string>
     <string name="session_complete">Session complete</string>
     <string name="session_ended">Session ended</string>
     <string name="session_paused">Paused</string>
@@ -121,16 +121,16 @@
     <string name="onboarding_skip">Skip</string>
     <string name="cues_title">Audio cues</string>
     <string name="cues_on">Spoken cues during sessions</string>
-    <string name="cues_short">Short reps (30 s or less): count-in and countdown</string>
-    <string name="cues_mid">1–5 min reps: halfway, 30 to go, countdown</string>
-    <string name="cues_long">Long reps and steady riding: every 5 min, 5 to go, 1 to go</string>
+    <string name="cues_short">Short intervals (30 s or less): count-in and countdown</string>
+    <string name="cues_mid">1–5 min intervals: halfway, 30 to go, countdown</string>
+    <string name="cues_long">Long intervals and steady riding: every 5 min, 5 to go, 1 to go</string>
     <string name="cues_beep_only">Beeps instead of a voice</string>
     <string name="cues_mute">Mute</string>
     <string name="cues_unmute">Unmute</string>
     <string name="session_target">Target %1$d W</string>
     <string name="session_easy">Easy riding</string>
     <string name="session_easy_target">Easy · %1$d W</string>
-    <string name="session_set_rep_of">Set %1$d of %2$d · Rep %3$d of %4$d</string>
+    <string name="session_set_rep_of">Rep %1$d of %2$d · Interval %3$d of %4$d</string>
     <string name="session_ramp_step">Step %1$d · %2$d W</string>
     <string name="session_rpm">%1$s rpm</string>
     <string name="session_cadence_target">target %1$d</string>
@@ -154,7 +154,7 @@
     <string name="action_end">End</string>
     <string name="action_done">Done</string>
     <string name="session_back_paused">Paused. Press End to finish the session.</string>
-    <string name="results_rep">Rep</string>
+    <string name="results_rep">Interval</string>
     <string name="results_avg">Avg W</string>
     <string name="results_target">Target</string>
     <string name="results_band">Band</string>
@@ -171,8 +171,8 @@
     <string name="library_ftp_first_title">Set your FTP first</string>
     <string name="library_ftp_first_message">Every session\'s targets are worked out from your FTP. If you don\'t know it, start with 200 W and ride TEST Ramp.</string>
     <string name="library_confirm_ftp">Targets from FTP %1$d W</string>
-    <string name="library_confirm_target">Reps at %1$d W</string>
-    <string name="library_confirm_targets">Reps from %1$d to %2$d W</string>
+    <string name="library_confirm_target">Intervals at %1$d W</string>
+    <string name="library_confirm_targets">Intervals from %1$d to %2$d W</string>
     <string name="library_confirm_ramp">Steps from %1$d W, up %2$d W a minute, until you can\'t hold them</string>
     <string name="library_confirm_self_paced">20 minutes as hard as you can hold, by feel</string>
 
@@ -232,7 +232,7 @@
     <string name="notification_left">%1$s left</string>
     <string name="notification_recovering">Recovering %1$s</string>
     <string name="resume_title">%1$s stopped unexpectedly</string>
-    <string name="resume_message">%1$d reps were done. Resume from where it stopped, or save what was done?</string>
+    <string name="resume_message">%1$d intervals were done. Resume from where it stopped, or save what was done?</string>
     <string name="resume_resume">Resume</string>
     <string name="resume_save">Save</string>
     <string name="save_failed">Couldn\'t save session — kept on screen</string>
